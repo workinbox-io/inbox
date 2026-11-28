@@ -137,7 +137,7 @@ export const ThreadView = React.forwardRef<
 
   return (
     <section className="flex h-full min-h-0 min-w-0 flex-col">
-      <header className="flex items-center gap-1 border-b px-2 py-2 md:px-3">
+      <header className="workspace-toolbar flex gap-1 border-b">
         <Button variant="ghost" size="icon-sm" className="md:hidden" aria-label={t("Back to the list")} onClick={onBack}>
           <ArrowLeft />
         </Button>
@@ -201,7 +201,7 @@ export const ThreadView = React.forwardRef<
         ) : null}
       </header>
       <div className="min-h-0 flex-1 overflow-y-auto">
-        <div className="mx-auto grid max-w-4xl grid-cols-1 gap-4 px-3 py-5 md:px-6">
+        <div className="grid grid-cols-1 gap-4 px-3 py-5 md:px-6">
           <div className="grid gap-1.5 px-1">
             <h1 className="text-[22px] leading-tight font-semibold tracking-tight text-balance">{thread.subject || t("(no subject)")}</h1>
             <p className="text-muted-foreground flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">

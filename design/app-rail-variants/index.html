@@ -1,0 +1,354 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>App rail: 3 warianty</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#292929; --background:#fff; --surface:#f6f6f6; --muted:color-mix(in srgb,var(--ink) 5%,transparent);
+  --muted-2:color-mix(in srgb,var(--ink) 9%,transparent); --muted-foreground:#6d6d6d;
+  --border:color-mix(in srgb,var(--ink) 12%,transparent); --primary:#2f5bff; --primary-fg:#fff;
+  --ring:color-mix(in srgb,var(--primary) 55%,transparent); --shadow:0 12px 32px -8px rgb(0 0 0/.18),0 2px 6px rgb(0 0 0/.06);
+  --page:#efeff1;
+}
+:root[data-theme="dark"]{
+  --ink:#ededed; --background:#191919; --surface:#212121; --muted-foreground:#969696;
+  --border:color-mix(in srgb,var(--ink) 14%,transparent); --page:#0f0f10; --shadow:0 12px 32px -8px rgb(0 0 0/.6),0 2px 6px rgb(0 0 0/.3);
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--ink);font:14px/1.45 Figtree,ui-sans-serif,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
+button{font:inherit;color:inherit}
+
+/* page */
+.bar{position:sticky;top:0;z-index:50;display:flex;flex-wrap:wrap;gap:16px 24px;align-items:center;padding:12px 24px;background:color-mix(in srgb,var(--page) 85%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--border)}
+.bar h1{font-size:15px;margin:0 auto 0 0;font-weight:700}
+.ctl{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted-foreground)}
+.seg{display:inline-flex;background:var(--muted-2);border-radius:9px;padding:2px}
+.seg button{border:0;background:none;padding:4px 10px;border-radius:7px;font-size:12px;cursor:pointer;color:var(--muted-foreground)}
+.seg button[aria-pressed="true"]{background:var(--background);color:var(--ink);box-shadow:0 1px 2px rgb(0 0 0/.08)}
+main{max-width:1200px;margin:0 auto;padding:24px 16px 80px;display:grid;gap:48px}
+section.v>header{display:grid;grid-template-columns:1fr 1fr;gap:8px 32px;margin-bottom:16px}
+section.v h2{margin:0;font-size:22px;font-weight:600}
+section.v h2 small{font-size:12px;font-weight:600;color:var(--primary);display:block;letter-spacing:.06em;text-transform:uppercase;margin-bottom:2px}
+section.v p{margin:0;color:var(--muted-foreground)}
+.pc{display:grid;grid-template-columns:1fr 1fr;gap:8px 20px;font-size:13px}
+.pc ul{margin:0;padding-left:18px}
+.pc b{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted-foreground)}
+@media (max-width:820px){section.v>header,.pc{grid-template-columns:1fr}}
+
+/* stage: rail + fake app */
+.stage{display:flex;height:600px;background:var(--background);border-radius:16px;overflow:hidden;box-shadow:var(--shadow);position:relative;isolation:isolate}
+.app{flex:1;display:flex;min-width:0}
+.list{width:300px;border-right:1px solid var(--border);padding:16px;display:flex;flex-direction:column;gap:10px;flex:none}
+.list h3{margin:0 0 6px;font-size:16px;font-weight:600}
+.row{height:52px;border-radius:10px;background:var(--muted);display:flex;gap:10px;align-items:center;padding:0 12px}
+.row i{width:28px;height:28px;border-radius:50%;background:var(--muted-2);flex:none}
+.row span{height:8px;border-radius:4px;background:var(--muted-2);flex:1}
+.row:first-of-type{background:color-mix(in srgb,var(--primary) 9%,transparent)}
+.detail{flex:1;padding:24px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.detail span{height:10px;border-radius:5px;background:var(--muted)}
+@media (max-width:760px){.list{display:none}}
+
+/* state sheet */
+.states{margin-top:16px;display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:10px}
+.st{background:var(--background);border-radius:12px;padding:12px 8px 8px;display:flex;flex-direction:column;align-items:center;gap:8px;min-height:120px;position:relative}
+.st>em{font-style:normal;font-size:11px;color:var(--muted-foreground);margin-top:auto;text-align:center}
+.st .slot{position:relative;display:flex;justify-content:center;isolation:isolate}
+
+/* shared */
+.badge{position:absolute;min-width:16px;height:16px;border-radius:8px;padding:0 4px;background:var(--primary);color:var(--primary-fg);font-size:10px;line-height:16px;font-weight:700;text-align:center;font-variant-numeric:tabular-nums;box-shadow:0 0 0 2px var(--background)}
+.dot{position:absolute;width:8px;height:8px;border-radius:50%;background:var(--primary);box-shadow:0 0 0 2px var(--background)}
+.avatar{flex:none;width:28px;height:28px;border-radius:50%;background:linear-gradient(135deg,#f0793a,#e66aa8);color:#fff;font-size:11px;font-weight:700;display:grid;place-items:center}
+.logo{flex:none;width:32px;height:32px;border-radius:9px;background:var(--ink);color:var(--background);display:grid;place-items:center;font-weight:800;font-size:13px;letter-spacing:-.04em}
+a.it{text-decoration:none;color:var(--muted-foreground);cursor:pointer;outline:none}
+
+/* ---------- A: labels (current, refined) ---------- */
+.ra{width:68px;flex:none;border-right:1px solid var(--border);display:flex;flex-direction:column;align-items:center;gap:2px;padding:12px 0 12px;position:relative;z-index:1}
+.ra .ind{position:absolute;left:6px;width:56px;border-radius:12px;background:var(--muted-2);z-index:-1;transition:transform .32s cubic-bezier(.3,1.3,.5,1),height .2s}
+.ra .logo{margin-bottom:10px}
+.ra .sep{width:28px;height:1px;background:var(--border);margin:6px 0}
+.ra a.it{width:56px;display:flex;flex-direction:column;align-items:center;gap:3px;padding:7px 2px 5px;border-radius:12px;transition:color .15s,background .15s}
+.ra a.it .ic{position:relative;display:flex;padding:2px 10px;border-radius:999px;transition:background .15s}
+.ra a.it .lb{font-size:10.5px;line-height:12px;font-weight:500;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ra a.it:hover,.ra a.it.is-hover{color:var(--ink)}
+.ra a.it:hover .ic,.ra a.it.is-hover .ic{background:var(--muted-2)}
+.ra a.it[aria-current] {color:var(--ink)}
+.ra a.it[aria-current] .lb{font-weight:700}
+.ra a.it[aria-current] svg{stroke-width:2.1}
+.ra a.it:active .ic,.ra a.it.is-press .ic{transform:scale(.92)}
+.ra a.it:focus-visible,.ra a.it.is-focus{box-shadow:0 0 0 2px var(--ring)}
+.ra .badge{top:-5px;right:2px}
+.ra .tool{width:40px;height:36px;border:0;background:none;border-radius:10px;display:grid;place-items:center;color:var(--muted-foreground);cursor:pointer;position:relative}
+.ra .tool:hover{background:var(--muted-2);color:var(--ink)}
+.ra .tool .badge{top:2px;right:2px}
+.ra .bottom{margin-top:auto;display:flex;flex-direction:column;align-items:center;gap:6px}
+.st .ra{border:0;padding:0;width:auto}
+
+/* ---------- B: icons + tooltips, tinted ---------- */
+.rb{width:56px;flex:none;background:var(--surface);display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 0;position:relative;z-index:5}
+.rb .logo{margin-bottom:8px;width:30px;height:30px}
+.rb .grp{display:flex;flex-direction:column;gap:4px;padding:6px 0;position:relative}
+.rb .grp+.grp::before{content:"";position:absolute;top:-1px;left:10px;right:10px;height:1px;background:var(--border)}
+.rb a.it{width:40px;height:40px;border-radius:11px;display:grid;place-items:center;position:relative;transition:background .15s,color .15s}
+.rb a.it:hover,.rb a.it.is-hover{background:var(--muted-2);color:var(--ink)}
+.rb a.it[aria-current]{background:color-mix(in srgb,var(--c) 16%,transparent);color:var(--c)}
+.rb a.it[aria-current] svg{stroke-width:2.1}
+.rb a.it[aria-current]::before{content:"";position:absolute;left:-8px;top:10px;bottom:10px;width:3px;border-radius:0 3px 3px 0;background:var(--c)}
+.rb a.it:focus-visible,.rb a.it.is-focus{box-shadow:0 0 0 2px var(--ring)}
+.rb a.it:active,.rb a.it.is-press{transform:scale(.92)}
+.rb .badge{top:-3px;right:-4px}
+.rb .dot{top:6px;right:6px}
+.rb .tip{position:absolute;left:calc(100% + 10px);top:50%;transform:translate(-4px,-50%);opacity:0;pointer-events:none;white-space:nowrap;background:var(--ink);color:var(--background);font-size:12px;font-weight:600;padding:5px 8px;border-radius:7px;display:flex;gap:8px;align-items:center;transition:opacity .12s,transform .12s;z-index:30}
+.rb .tip kbd{font:600 10.5px Figtree,sans-serif;opacity:.65;border:1px solid color-mix(in srgb,var(--background) 35%,transparent);border-radius:4px;padding:0 4px}
+.rb .tip small{font-weight:500;opacity:.7}
+.rb a.it:hover .tip,.rb a.it.is-tip .tip,.rb a.it:focus-visible .tip,.rb .tool:hover .tip{opacity:1;transform:translate(0,-50%);transition-delay:.25s}
+.rb.warm a.it:hover .tip{transition-delay:0s}
+.rb .tool{width:40px;height:40px;border:0;background:none;border-radius:11px;display:grid;place-items:center;color:var(--muted-foreground);cursor:pointer;position:relative}
+.rb .tool:hover{background:var(--muted-2);color:var(--ink)}
+.rb .tool .badge{top:-3px;right:-4px}
+.rb .bottom{margin-top:auto;display:flex;flex-direction:column;align-items:center;gap:6px}
+.st .rb{background:none;padding:0;width:auto}
+.st.rb-tip{min-height:120px;padding-right:96px}
+
+/* ---------- C: expandable ---------- */
+.rc-wrap{width:64px;flex:none;position:relative;z-index:10;transition:width .22s ease}
+.rc-wrap.pinned{width:236px}
+.rc{position:absolute;inset:0 auto 0 0;width:64px;background:var(--background);border-right:1px solid var(--border);display:flex;flex-direction:column;padding:10px 10px;gap:2px;overflow:hidden;transition:width .22s ease,box-shadow .22s}
+.rc-wrap:not(.pinned) .rc.peek,.rc-wrap:not(.pinned):hover .rc{width:236px;box-shadow:var(--shadow);transition-delay:.12s}
+.rc-wrap.pinned .rc{width:236px}
+.rc .ws{display:flex;align-items:center;gap:10px;height:44px;padding:0 4px;border-radius:10px;margin-bottom:6px;cursor:pointer;white-space:nowrap}
+.rc .ws:hover{background:var(--muted)}
+.rc .ws b{font-size:13.5px;display:block;line-height:1.2}
+.rc .ws small{font-size:11.5px;color:var(--muted-foreground)}
+.rc .h{margin-top:4px;font-size:10.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--muted-foreground);height:24px;display:flex;align-items:end;padding:0 12px 4px;white-space:nowrap;opacity:0;transition:opacity .15s}
+.rc a.it,.rc .tool{height:38px;display:flex;align-items:center;gap:12px;padding:0 12px;border-radius:10px;white-space:nowrap;position:relative;border:0;background:none;cursor:pointer;color:var(--muted-foreground);width:100%;text-align:left;flex:none}
+.rc .ind{position:absolute;left:10px;right:10px;border-radius:10px;background:var(--muted-2);z-index:0;transition:transform .3s cubic-bezier(.3,1.2,.5,1)}
+.rc a.it>*,.rc .tool>*{position:relative;z-index:1}
+.rc .lb{font-size:13.5px;font-weight:500;flex:1;opacity:0;transition:opacity .15s}
+.rc .cnt{font-size:11.5px;font-weight:700;color:var(--muted-foreground);font-variant-numeric:tabular-nums;opacity:0;transition:opacity .15s}
+.rc .cnt.hot{color:var(--primary)}
+.rc kbd{font:600 10.5px Figtree,sans-serif;color:var(--muted-foreground);border:1px solid var(--border);border-radius:5px;padding:1px 5px;opacity:0;transition:opacity .15s}
+.rc-wrap:hover .rc .lb,.rc-wrap:hover .rc .cnt,.rc-wrap:hover .rc kbd,.rc-wrap:hover .rc .h,
+.rc.peek .lb,.rc.peek .cnt,.rc.peek kbd,.rc.peek .h,
+.rc-wrap.pinned .lb,.rc-wrap.pinned .cnt,.rc-wrap.pinned kbd,.rc-wrap.pinned .h{opacity:1;transition-delay:.12s}
+.rc-wrap.pinned .rc .lb,.rc-wrap.pinned .rc .cnt,.rc-wrap.pinned .rc .h{transition-delay:0s}
+.rc a.it:hover,.rc a.it.is-hover,.rc .tool:hover{background:var(--muted);color:var(--ink)}
+.rc a.it[aria-current]{color:var(--ink)}
+.rc a.it[aria-current] .lb{font-weight:700}
+.rc a.it[aria-current] .ic svg{color:var(--c)}
+.rc a.it:focus-visible,.rc a.it.is-focus{box-shadow:inset 0 0 0 2px var(--ring)}
+.rc .ic{position:relative;display:flex}
+.rc .ic .dot{top:-2px;right:-3px;opacity:1;transition:opacity .15s}
+.rc-wrap:hover .rc .ic .dot,.rc.peek .ic .dot,.rc-wrap.pinned .ic .dot{opacity:0}
+.rc .bottom{margin-top:auto;display:flex;flex-direction:column;gap:2px}
+.rc .me{display:flex;align-items:center;gap:12px;height:44px;padding:0 6px;white-space:nowrap}
+.rc .me b{font-size:13px;display:block;line-height:1.2}.rc .me small{font-size:11.5px;color:var(--muted-foreground)}
+.st .rc{position:relative;width:200px;opacity:1;padding:0;border:0;overflow:visible}
+.st .rc .lb,.st .rc .cnt,.st .rc kbd{opacity:1}
+.st.wide{grid-column:span 2}
+.peek-hint{position:absolute;left:70px;bottom:14px;font-size:12px;color:var(--muted-foreground);z-index:0}
+</style>
+</head>
+<body>
+<div class="bar">
+  <h1>App rail · 3 warianty</h1>
+  <div class="ctl">Nieprzeczytane <span class="seg" data-ctl="unread"><button data-v="none">brak</button><button data-v="some" aria-pressed="true">kilka</button><button data-v="many">dużo</button></span></div>
+  <div class="ctl">Collections <span class="seg" data-ctl="off"><button data-v="on" aria-pressed="true">wł.</button><button data-v="off">wył. (org)</button></span></div>
+  <div class="ctl">Motyw <span class="seg" data-ctl="theme"><button data-v="light" aria-pressed="true">jasny</button><button data-v="dark">ciemny</button></span></div>
+</div>
+
+<main>
+  <section class="v" id="A">
+    <header>
+      <h2><small>Wariant A</small>Etykiety, dopracowane</h2>
+      <div class="pc">
+        <div><b>Co się zmienia</b><ul><li>Obecny układ, ale aktywna aplikacja ma pigułkę pod samą ikoną (jak Material 3), tło karty tylko jako podkład</li><li>Pogrubiona etykieta aktywnej, ikona w ⌘K pod logo, separator</li><li>Na dole dzwonek + awatar (konto), bez szukania menu w aplikacji</li></ul></div>
+        <div><b>Plusy / minusy</b><ul><li>+ Najmniejsza zmiana w kodzie, etykiety bez dymków (dymki zasłaniały menu)</li><li>+ Polskie etykiety mieszczą się (Kalendarz, Kontakty)</li><li>− 68 px szerokości, zjada miejsce na listę</li></ul></div>
+      </div>
+    </header>
+    <div class="stage"><div class="ra live" data-variant="A"></div><div class="app"></div></div>
+    <div class="states" data-states="A"></div>
+  </section>
+
+  <section class="v" id="B">
+    <header>
+      <h2><small>Wariant B</small>Ikony z kolorem aplikacji</h2>
+      <div class="pc">
+        <div><b>Co się zmienia</b><ul><li>56 px, same ikony na tle <code>surface</code>, grupy: komunikacja / plan / dane</li><li>Aktywna = kolor aplikacji (tint z <code>WORKSPACE_COLORS</code>) + kreska przy krawędzi</li><li>Dymek z nazwą i skrótem (<kbd>G</kbd> <kbd>M</kbd>), po 250 ms, potem bez opóźnienia między ikonami</li><li>Mail = liczba, Chat bez wzmianek = kropka</li></ul></div>
+        <div><b>Plusy / minusy</b><ul><li>+ Najwęższy, każda aplikacja rozpoznawalna po kolorze</li><li>− Dymki wracają: muszą wychodzić nad menu (z-index, portal)</li><li>− Nowa osoba nie zna ikon Notes/Collections bez najechania</li></ul></div>
+      </div>
+    </header>
+    <div class="stage"><div class="rb live" data-variant="B"></div><div class="app"></div></div>
+    <div class="states" data-states="B"></div>
+  </section>
+
+  <section class="v" id="C">
+    <header>
+      <h2><small>Wariant C</small>Rozwijany nad treścią</h2>
+      <div class="pc">
+        <div><b>Co się zmienia</b><ul><li>64 px w spoczynku; najechanie (120 ms) rozwija do 236 px nad treścią, pinezka przypina na stałe i przesuwa treść</li><li>Na górze przełącznik workspace’ów, sekcje, liczniki po prawej, skróty</li><li>Zwinięty: kropka zamiast liczby, żeby nie ściskać ikon</li></ul></div>
+        <div><b>Plusy / minusy</b><ul><li>+ Jedno miejsce na workspace, konto, ustawienia, admin console</li><li>+ Przypięty działa jak sidebar AppShell (admin): jeden wzorzec</li><li>− Najwięcej kodu (peek, pin w localStorage, focus trap przy klawiaturze)</li></ul></div>
+      </div>
+    </header>
+    <div class="stage"><div class="rc-wrap live" data-variant="C"></div><div class="app"></div><span class="peek-hint">← najedź na pasek</span></div>
+    <div class="states" data-states="C"></div>
+  </section>
+</main>
+
+<script>
+const ICONS = {
+  mail:'<rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>',
+  chat:'<path d="M14 9a2 2 0 0 1-2 2H6l-4 4V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2z"/><path d="M18 9h2a2 2 0 0 1 2 2v11l-4-4h-6a2 2 0 0 1-2-2v-1"/>',
+  calendar:'<path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/><path d="M8 14h.01"/><path d="M12 14h.01"/><path d="M16 14h.01"/><path d="M8 18h.01"/><path d="M12 18h.01"/>',
+  notes:'<path d="M13.4 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7.4"/><path d="M2 6h4"/><path d="M2 10h4"/><path d="M2 14h4"/><path d="M2 18h4"/><path d="M21.378 5.626a1 1 0 1 0-3.004-3.004l-5.01 5.012a2 2 0 0 0-.506.854l-.837 2.87a.5.5 0 0 0 .62.62l2.87-.837a2 2 0 0 0 .854-.506z"/>',
+  contacts:'<path d="M15 13a3 3 0 1 0-6 0"/><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a1 1 0 0 1 0-5H20"/><circle cx="12" cy="8" r="2"/>',
+  drive:'<line x1="22" x2="2" y1="12" y2="12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/><line x1="6" x2="6.01" y1="16" y2="16"/><line x1="10" x2="10.01" y1="16" y2="16"/>',
+  collections:'<ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5V19A9 3 0 0 0 21 19V5"/><path d="M3 12A9 3 0 0 0 21 12"/>',
+  search:'<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
+  bell:'<path d="M10.268 21a2 2 0 0 0 3.464 0"/><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/>',
+  pin:'<path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/>',
+  chev:'<path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/>',
+}
+const ic = (n) => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n]}</svg>`
+// Order and labels as in config/nav.ts; colours from WORKSPACE_COLORS.
+const APPS = [
+  { id:'mail', label:'Poczta', color:'#4f8ff7', key:'M', group:0 },
+  { id:'chat', label:'Czat', color:'#8b7cf6', key:'C', group:0 },
+  { id:'calendar', label:'Kalendarz', color:'#f0793a', key:'K', group:1 },
+  { id:'notes', label:'Notatki', color:'#e6a23c', key:'N', group:1 },
+  { id:'contacts', label:'Kontakty', color:'#2bb3a3', key:'O', group:2 },
+  { id:'drive', label:'Dysk', color:'#4caf6e', key:'D', group:2 },
+  { id:'collections', label:'Kolekcje', color:'#e66aa8', key:'L', group:2 },
+]
+const UNREAD = { none:{}, some:{ mail:4, chat:2, chatMention:false, bell:3 }, many:{ mail:128, chat:14, chatMention:true, bell:27 } }
+const S = { unread:'some', off:'on', active:{ A:'mail', B:'mail', C:'mail' }, pinned:false }
+const badgeText = (n) => n > 99 ? '99+' : String(n)
+const apps = () => APPS.filter((a) => S.off === 'on' || a.id !== 'collections')
+const u = () => UNREAD[S.unread]
+
+/* ---------- item renderers (live rail and state sheet share them) ---------- */
+function itemA(a, { active, count, cls = '' } = {}) {
+  return `<a class="it ${cls}" data-app="${a.id}" tabindex="0" ${active ? 'aria-current="page"' : ''}>
+    <span class="ic">${ic(a.id)}${count ? `<span class="badge">${badgeText(count)}</span>` : ''}</span>
+    <span class="lb">${a.label}</span></a>`
+}
+function itemB(a, { active, count, dot, cls = '' } = {}) {
+  return `<a class="it ${cls}" data-app="${a.id}" tabindex="0" style="--c:${a.color}" aria-label="${a.label}" ${active ? 'aria-current="page"' : ''}>
+    ${ic(a.id)}${count ? `<span class="badge">${badgeText(count)}</span>` : dot ? '<span class="dot"></span>' : ''}
+    <span class="tip">${a.label}${count ? ` <small>${count} nieprzecz.</small>` : ''} <kbd>G</kbd><kbd>${a.key}</kbd></span></a>`
+}
+function itemC(a, { active, count, hot, cls = '' } = {}) {
+  return `<a class="it ${cls}" data-app="${a.id}" tabindex="0" style="--c:${a.color}" ${active ? 'aria-current="page"' : ''}>
+    <span class="ic">${ic(a.id)}${count ? '<span class="dot"></span>' : ''}</span>
+    <span class="lb">${a.label}</span>${count ? `<span class="cnt ${hot ? 'hot' : ''}">${badgeText(count)}</span>` : ''}</a>`
+}
+const countOf = (id) => id === 'mail' ? u().mail : id === 'chat' ? u().chat : 0
+
+/* ---------- live rails ---------- */
+function renderA(el) {
+  const act = S.active.A
+  el.innerHTML = `<span class="ind"></span><div class="logo">WI</div>
+    <button class="tool" aria-label="Szukaj (⌘K)" title="Szukaj (⌘K)">${ic('search')}</button><div class="sep"></div>
+    ${apps().map((a) => itemA(a, { active: a.id === act, count: countOf(a.id) })).join('')}
+    <div class="bottom"><button class="tool" aria-label="Powiadomienia">${ic('bell')}${u().bell ? `<span class="badge">${badgeText(u().bell)}</span>` : ''}</button><div class="avatar">AN</div></div>`
+}
+function renderB(el) {
+  const act = S.active.B, groups = [0, 1, 2]
+  el.innerHTML = `<div class="logo">WI</div>
+    <button class="tool" aria-label="Szukaj">${ic('search')}<span class="tip">Szukaj <kbd>⌘K</kbd></span></button>
+    ${groups.map((g) => `<div class="grp">${apps().filter((a) => a.group === g).map((a) => itemB(a, {
+      active: a.id === act,
+      count: a.id === 'mail' ? u().mail : a.id === 'chat' && u().chatMention ? u().chat : 0,
+      dot: a.id === 'chat' && u().chat && !u().chatMention,
+    })).join('')}</div>`).join('')}
+    <div class="bottom"><button class="tool" aria-label="Powiadomienia">${ic('bell')}${u().bell ? `<span class="badge">${badgeText(u().bell)}</span>` : ''}<span class="tip">Powiadomienia</span></button><div class="avatar">AN</div></div>`
+  // After one tooltip shows, neighbours show without delay (like macOS).
+  el.onmouseover = (e) => { if (e.target.closest('a.it')) setTimeout(() => el.classList.add('warm'), 260) }
+  el.onmouseleave = () => el.classList.remove('warm')
+}
+function renderC(el) {
+  const act = S.active.C
+  const sec = (title, ids) => `<div class="h">${title}</div>` + apps().filter((a) => ids.includes(a.id)).map((a) =>
+    itemC(a, { active: a.id === act, count: countOf(a.id), hot: a.id === 'mail' || u().chatMention })).join('')
+  el.classList.toggle('pinned', S.pinned)
+  el.innerHTML = `<nav class="rc"><span class="ind"></span>
+    <div class="ws"><div class="logo">AS</div><div class="lb"><b>Acme Studio</b><small>Business · 12 osób</small></div>${ic('chev')}</div>
+    <button class="tool">${ic('search')}<span class="lb">Szukaj</span><kbd>⌘K</kbd></button>
+    ${sec('Komunikacja', ['mail', 'chat'])}${sec('Plan', ['calendar', 'notes'])}${sec('Dane', ['contacts', 'drive', 'collections'])}
+    <div class="bottom">
+      <button class="tool">${ic('bell')}<span class="lb">Powiadomienia</span>${u().bell ? `<span class="cnt hot">${badgeText(u().bell)}</span>` : ''}</button>
+      <button class="tool pin" aria-pressed="${S.pinned}">${ic('pin')}<span class="lb">${S.pinned ? 'Odepnij' : 'Przypnij pasek'}</span><kbd>⌘\\</kbd></button>
+      <div class="me"><div class="avatar">AN</div><div class="lb"><b>Anna Nowak</b><small>anna@acme.example</small></div></div>
+    </div></nav>`
+  el.querySelector('.pin').onclick = () => { S.pinned = !S.pinned; render() }
+}
+
+// One background follows the active link (NavigationIndicator in the app).
+function placeIndicator(root) {
+  const ind = root.querySelector('.ind'), cur = root.querySelector('a[aria-current]')
+  if (!ind || !cur) { if (ind) ind.style.opacity = 0; return }
+  const base = ind.offsetParent.getBoundingClientRect(), r = cur.getBoundingClientRect()
+  ind.style.opacity = 1; ind.style.height = r.height + 'px'; ind.style.transform = `translateY(${r.top - base.top}px)`; ind.style.top = 0
+}
+
+/* ---------- state sheets ---------- */
+const mail = APPS[0], chat = APPS[1], notes = APPS[3]
+function sheet(v) {
+  const wrap = { A: 'ra', B: 'rb', C: 'rc' }[v], item = { A: itemA, B: itemB, C: itemC }[v]
+  const cells = v === 'C' ? [
+    ['Spoczynek', item(notes)],
+    ['Hover', item(notes, { cls: 'is-hover' })],
+    ['Aktywna', item(notes, { active: true })],
+    ['Focus (klawiatura)', item(notes, { cls: 'is-focus' })],
+    ['Licznik', item(mail, { count: 4, hot: true })],
+    ['Czat bez wzmianek (szary)', item(chat, { count: 2 })],
+    ['99+', item(mail, { count: 128, hot: true, active: true })],
+  ] : [
+    ['Spoczynek', item(notes)],
+    ['Hover', item(notes, { cls: 'is-hover' })],
+    ['Wciśnięta', item(notes, { cls: 'is-hover is-press' })],
+    ['Aktywna', item(notes, { active: true })],
+    ['Focus (klawiatura)', item(notes, { cls: 'is-focus' })],
+    v === 'B' && ['Kropka (czat bez wzmianek)', item(chat, { dot: true })],
+    ['Licznik', item(mail, { count: 4 })],
+    ['99+, aktywna', item(mail, { count: 128, active: true })],
+  ].filter(Boolean)
+  const html = cells.map(([label, h]) =>
+    `<div class="st ${v === 'C' ? 'wide' : ''}"><div class="slot ${wrap}" ${v === 'C' ? 'style="position:relative"' : ''}>${v === 'A' && /aria-current/.test(h) ? '<span class="ind" style="opacity:1;top:0;bottom:0;height:auto;left:0;right:0;width:auto"></span>' : ''}${h}</div><em>${label}</em></div>`).join('')
+  const tip = v === 'B' ? `<div class="st wide"><div class="slot rb" style="margin-right:120px">${item(mail, { count: 4, cls: 'is-hover is-tip' })}</div><em>Dymek: nazwa, licznik, skrót</em></div>` : ''
+  return html + tip
+}
+
+/* ---------- wiring ---------- */
+function render() {
+  document.querySelectorAll('.live').forEach((el) => {
+    const v = el.dataset.variant
+    ;({ A: renderA, B: renderB, C: renderC })[v](el)
+    el.querySelectorAll('a.it').forEach((a) => a.onclick = () => { S.active[v] = a.dataset.app; render() })
+    const name = APPS.find((a) => a.id === S.active[v])?.label ?? ''
+    el.parentElement.querySelector('.app').innerHTML = `<div class="list"><h3>${name}</h3>${'<div class="row"><i></i><span></span></div>'.repeat(7)}</div><div class="detail"><span style="width:40%;height:16px"></span><span></span><span style="width:85%"></span><span style="width:70%"></span></div>`
+  })
+  document.querySelectorAll('[data-states]').forEach((el) => el.innerHTML = sheet(el.dataset.states))
+  document.querySelectorAll('.st .slot.rc a[aria-current]').forEach((a) => a.style.background = 'var(--muted-2)')
+  requestAnimationFrame(() => document.querySelectorAll('.live').forEach((el) => placeIndicator(el.matches('.rc-wrap') ? el.querySelector('.rc') : el)))
+}
+// If the active app is turned off, fall back to Mail (as the router would 404 → land on mail).
+document.querySelectorAll('.seg').forEach((seg) => seg.onclick = (e) => {
+  const b = e.target.closest('button'); if (!b) return
+  seg.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', x === b))
+  const k = seg.dataset.ctl, v = b.dataset.v
+  if (k === 'theme') document.documentElement.dataset.theme = v
+  else { S[k] = v; if (v === 'off') for (const r in S.active) if (S.active[r] === 'collections') S.active[r] = 'mail' }
+  render()
+})
+document.addEventListener('keydown', (e) => {
+  if ((e.metaKey || e.ctrlKey) && e.key === '\\') { S.pinned = !S.pinned; render() }
+})
+render()
+</script>
+</body>
+</html>

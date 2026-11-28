@@ -1,0 +1,413 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ładowanie aplikacji: teraz i propozycja</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Tokens copied from src/styles/brand.css */
+:root{
+  --ink:oklch(22% 0.035 275); --background:oklch(99.7% 0.002 275); --primary:oklch(52% 0.22 268);
+  --muted:color-mix(in srgb,var(--ink) 4%,transparent); --muted-foreground:oklch(48% 0.03 275);
+  --border:color-mix(in srgb,var(--ink) 9%,transparent); --surface:oklch(97.3% 0.009 275); --frame:var(--surface);
+  --panel-shadow:0 0 0 1px color-mix(in srgb,var(--ink) 7%,transparent),0 1px 2px rgb(0 0 0/.04),0 4px 12px -4px rgb(0 0 0/.05);
+  --sk:color-mix(in srgb,var(--ink) 7%,transparent); --sk-hi:color-mix(in srgb,var(--ink) 12%,transparent);
+  --page:oklch(95% 0.01 275);
+}
+:root.dark{
+  --ink:oklch(94% 0.01 275); --background:oklch(19% 0.018 275); --primary:oklch(58% 0.2 268);
+  --muted-foreground:oklch(68% 0.02 275); --border:color-mix(in srgb,var(--ink) 10%,transparent);
+  --surface:oklch(21.5% 0.02 275); --frame:oklch(14.5% 0.016 275);
+  --panel-shadow:0 0 0 1px color-mix(in srgb,var(--ink) 9%,transparent),0 1px 2px rgb(0 0 0/.3);
+  --sk:color-mix(in srgb,var(--ink) 8%,transparent); --sk-hi:color-mix(in srgb,var(--ink) 14%,transparent);
+  --page:oklch(12% 0.014 275);
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--ink);font:14px/1.45 Inter,ui-sans-serif,system-ui,sans-serif;-webkit-font-smoothing:antialiased;font-feature-settings:"cv11","ss01","ss03"}
+button{font:inherit;color:inherit;cursor:pointer}
+svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
+
+/* page chrome */
+.bar{position:sticky;top:0;z-index:20;display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;padding:12px 16px;background:color-mix(in srgb,var(--page) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--border)}
+.bar h1{font-size:15px;font-weight:600;margin:0 auto 0 0}
+.seg{display:inline-flex;background:var(--muted);border-radius:8px;padding:2px;gap:2px;flex-wrap:wrap}
+.seg button{border:0;background:none;padding:4px 10px;border-radius:6px;font-size:13px;color:var(--muted-foreground)}
+.seg button[aria-pressed=true]{background:var(--background);color:var(--ink);box-shadow:var(--panel-shadow)}
+.btn{border:0;background:var(--primary);color:#fff;padding:6px 14px;border-radius:8px;font-weight:500;font-size:13px}
+.check{display:flex;gap:6px;align-items:center;font-size:13px;color:var(--muted-foreground)}
+main{padding:16px;display:grid;gap:16px;grid-template-columns:1fr 1fr;max-width:1800px;margin:0 auto}
+@media (max-width:1100px){main{grid-template-columns:1fr}}
+.card{background:var(--background);border-radius:14px;box-shadow:var(--panel-shadow);padding:14px;min-width:0}
+.card h2{margin:0 0 2px;font-size:14px;font-weight:600}
+.card .sub{margin:0 0 10px;color:var(--muted-foreground);font-size:13px}
+.viewport{position:relative;width:100%;aspect-ratio:1280/800;overflow:hidden;border-radius:10px;box-shadow:0 0 0 1px var(--border)}
+.screen{position:absolute;left:0;top:0;width:1280px;height:800px;transform-origin:0 0;font-size:14px;color:var(--ink)}
+.timeline{margin-top:12px}
+.track{position:relative;height:6px;background:var(--muted);border-radius:99px}
+.fill{position:absolute;inset:0 auto 0 0;background:var(--primary);border-radius:99px;width:0}
+.marks{position:relative;height:34px;font-size:11px;color:var(--muted-foreground)}
+.marks span{position:absolute;top:6px;transform:translateX(-50%);white-space:nowrap;text-align:center}
+.marks span::before{content:"";position:absolute;left:50%;top:-10px;width:1px;height:8px;background:var(--muted-foreground)}
+.marks span:first-child{transform:none}.marks span:first-child::before{left:0}
+.caption{min-height:40px;font-size:13px;padding:8px 10px;border-radius:8px;background:var(--muted)}
+.caption b{font-weight:600}
+.notes{grid-column:1/-1}
+.notes ol{margin:6px 0 0;padding-left:20px;display:grid;gap:8px;color:var(--ink)}
+.notes li span{color:var(--muted-foreground)}
+.notes code{font-size:12px;background:var(--muted);padding:1px 5px;border-radius:4px}
+
+/* ---- the app (inside .screen) ---- */
+.app{position:absolute;inset:0;display:flex;background:var(--frame);overflow:hidden}
+.switcher{width:64px;flex:none;display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 0}
+.switcher .logo{width:32px;height:32px;margin-bottom:8px}
+.sw{position:relative;width:56px;display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px 2px 4px;border:0;background:none;border-radius:6px;color:var(--muted-foreground)}
+.sw:hover{background:var(--muted);color:var(--ink)}
+.sw[aria-current=page]{color:var(--ink)}
+.sw[aria-current=page]::before{content:"";position:absolute;left:-4px;top:10px;bottom:10px;width:3px;border-radius:0 3px 3px 0;background:var(--primary)}
+.sw small{font-size:10px;line-height:12px;font-weight:500}
+.sw[aria-current=page] small{font-weight:600}
+.sw .badge{position:absolute;top:0;right:8px;min-width:16px;padding:0 4px;border-radius:99px;background:var(--primary);color:#fff;font-size:10px;line-height:16px;font-weight:600}
+.switcher .bottom{margin-top:auto;color:var(--muted-foreground);padding:8px}
+.rail{width:256px;flex:none;padding:12px 10px;display:flex;flex-direction:column;gap:2px;overflow:hidden}
+.panel{flex:1;min-width:0;margin:8px 8px 8px 0;border-radius:12px;background:var(--background);box-shadow:var(--panel-shadow);overflow:hidden;display:flex;position:relative}
+.newbtn{display:flex;align-items:center;gap:8px;height:38px;padding:0 12px;border-radius:8px;background:var(--background);box-shadow:var(--panel-shadow);margin-bottom:12px;font-weight:500}
+.newbtn kbd{margin-left:auto;font:11px Inter;color:var(--muted-foreground);border:1px solid var(--border);border-radius:4px;padding:0 5px}
+.sec{font-size:12px;color:var(--muted-foreground);padding:12px 8px 4px}
+.item{display:flex;align-items:center;gap:10px;height:32px;padding:0 8px;border-radius:6px;color:var(--ink)}
+.item.on{background:color-mix(in srgb,var(--ink) 6%,transparent);font-weight:500}
+.item .n{margin-left:auto;font-size:12px;color:var(--muted-foreground)}
+.item svg.i{color:var(--muted-foreground);width:16px;height:16px}
+.dot{width:8px;height:8px;border-radius:50%;flex:none}
+.col{display:flex;flex-direction:column;min-width:0}
+.list{width:420px;flex:none;border-right:1px solid var(--border)}
+.lh{padding:16px 18px 10px}
+.lh h3{margin:0;font-size:19px;font-weight:600;display:flex;gap:8px;align-items:baseline}
+.lh h3 small{font-size:13px;font-weight:400;color:var(--muted-foreground)}
+.search{margin:4px 18px 10px;height:36px;border-radius:8px;background:var(--muted);display:flex;align-items:center;gap:8px;padding:0 12px;color:var(--muted-foreground)}
+.row{padding:10px 18px 10px 20px;border-left:3px solid transparent;margin-left:2px;display:grid;gap:2px}
+.row + .row{border-top:1px solid var(--border)}
+.row .top{display:flex;align-items:center;gap:8px}
+.row .top .time{margin-left:auto;font-size:12px;color:var(--muted-foreground)}
+.row .s{font-size:13.5px}.row .p{font-size:12.5px;color:var(--muted-foreground);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.av{width:22px;height:22px;border-radius:50%;flex:none}
+.av.lg{width:32px;height:32px}.av.xl{width:72px;height:72px;border:3px solid var(--background)}
+.empty{flex:1;display:grid;place-items:center;text-align:center;color:var(--muted-foreground)}
+.empty b{display:block;color:var(--ink);font-weight:600;font-size:15px;margin-bottom:4px}
+.ph{display:flex;align-items:center;gap:10px;height:52px;padding:0 18px;border-bottom:1px solid var(--border);flex:none}
+.ph h3{margin:0;font-size:15px;font-weight:600}
+.ph .r{margin-left:auto;display:flex;gap:6px}
+.chip{font-size:12px;padding:3px 10px;border-radius:99px;background:var(--muted);color:var(--muted-foreground)}
+.msg{display:flex;gap:12px;padding:8px 20px}
+.msg .b{display:grid;gap:2px;min-width:0}
+.msg .who{display:flex;gap:8px;align-items:baseline}.msg .who small{color:var(--muted-foreground);font-size:12px}
+.composer{margin:auto 16px 16px;height:84px;border-radius:12px;box-shadow:0 0 0 1px var(--border);padding:12px;color:var(--muted-foreground)}
+.week{flex:1;display:grid;grid-template-columns:56px repeat(7,1fr);grid-template-rows:44px repeat(10,1fr);min-height:0}
+.week .dh{border-bottom:1px solid var(--border);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:12px;color:var(--muted-foreground)}
+.week .dh b{font-size:16px;color:var(--ink);font-weight:500}
+.week .hr{font-size:11px;color:var(--muted-foreground);text-align:right;padding:0 8px;transform:translateY(-7px)}
+.week .c{border-left:1px solid var(--border);border-top:1px solid var(--border)}
+.ev{position:absolute;border-radius:6px;padding:4px 6px;font-size:12px;font-weight:500;color:var(--ink)}
+.mini{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;font-size:11px;text-align:center;padding:4px 4px 8px;color:var(--muted-foreground)}
+.mini span{height:24px;line-height:24px;border-radius:50%}
+.mini .today{background:var(--primary);color:#fff}
+.doc{padding:48px 72px;max-width:820px;display:grid;gap:14px}
+.doc h2{margin:0;font-size:30px;font-weight:600;letter-spacing:-.01em}
+.doc p{margin:0;line-height:1.7}
+.tbl{flex:1;display:grid;align-content:start}
+.tr{display:grid;grid-template-columns:1fr 160px 160px 90px;align-items:center;gap:12px;height:44px;padding:0 18px;border-bottom:1px solid var(--border)}
+.tr.th{height:36px;font-size:12px;color:var(--muted-foreground)}
+.tr .nm{display:flex;align-items:center;gap:10px}
+.tr .mt{font-size:13px;color:var(--muted-foreground)}
+.fb{width:24px;height:24px;border-radius:5px;flex:none;display:grid;place-items:center;font-size:8px;font-weight:700;color:#fff}
+.board{flex:1;display:flex;gap:12px;padding:14px;min-width:0;overflow:hidden}
+.bcol{width:250px;flex:none;display:flex;flex-direction:column;gap:8px}
+.bcol h4{margin:0 0 4px;font-size:13px;font-weight:600;display:flex;gap:6px;align-items:center}
+.bcard{background:var(--background);box-shadow:var(--panel-shadow);border-radius:10px;padding:10px 12px;display:grid;gap:6px}
+.bcard .k{font-size:11px;color:var(--muted-foreground)}
+.banner{height:120px;background:linear-gradient(120deg,#c9d4ff,#e9d8ff)}
+.dark .banner{background:linear-gradient(120deg,#2b3563,#3d2b5c)}
+.field{display:grid;grid-template-columns:110px 1fr;gap:10px;padding:8px 0;border-bottom:1px solid var(--border);font-size:13px}
+.field .l{color:var(--muted-foreground)}
+
+/* splash = AppLoading today */
+.splash{position:absolute;inset:0;display:grid;place-items:center;background:var(--background)}
+.splash.in{position:relative;flex:1}
+.splash .box{display:flex;flex-direction:column;align-items:center;gap:24px}
+.splash img{width:56px;height:56px}
+.splash .nm{font-size:18px;font-weight:500;letter-spacing:-.01em}
+.splash .ld{display:flex;gap:12px;align-items:center;font-size:12px;color:var(--muted-foreground)}
+.splash .dots{display:flex;gap:4px}
+.splash .dots i{width:4px;height:4px;border-radius:50%;background:currentColor;animation:pulse 1.2s infinite}
+.splash .dots i:nth-child(2){animation-delay:.2s}.splash .dots i:nth-child(3){animation-delay:.4s}
+@keyframes pulse{50%{opacity:.3}}
+
+/* skeleton: the same markup, words and icons become bars */
+.t{transition:color .18s ease-out}
+.sk .t{color:transparent!important;border-radius:5px;background:linear-gradient(90deg,var(--sk) 0 40%,var(--sk-hi) 50%,var(--sk) 60% 100%);background-size:400% 100%;animation:sh 1.6s linear infinite;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.sk .ic,.sk .av,.sk .fb,.sk .dot{color:transparent!important;background:var(--sk)!important;border-radius:5px}
+.sk .av,.sk .dot{border-radius:50%}
+.sk .ev,.sk .badge,.sk .hide-sk{visibility:hidden}
+.sk .item.on{background:var(--muted)}
+.sk .row{border-left-color:transparent!important}
+.sk .banner{background:var(--sk)}
+@keyframes sh{from{background-position:100% 0}to{background-position:0 0}}
+@media (prefers-reduced-motion:reduce){.sk .t{animation:none;background:var(--sk)}.splash .dots i{animation:none}}
+
+/* navigation indicators */
+.line{position:absolute;left:0;right:0;top:0;height:1px;background:var(--sk);z-index:5}
+.progress{position:absolute;left:0;right:0;top:0;height:2px;overflow:hidden;z-index:5;border-radius:12px 12px 0 0}
+.progress::after{content:"";position:absolute;top:0;bottom:0;width:35%;background:var(--primary);animation:slide 1s cubic-bezier(.4,0,.2,1) infinite}
+@keyframes slide{from{left:-35%}to{left:100%}}
+</style>
+</head>
+<body>
+<div class="bar">
+  <h1>Ładowanie aplikacji: teraz i propozycja</h1>
+  <div class="seg" id="apps" aria-label="Aplikacja"></div>
+  <div class="seg" id="speed" aria-label="Sieć">
+    <button data-v="1" aria-pressed="true">Szybka sieć</button>
+    <button data-v="3" aria-pressed="false">Wolna sieć</button>
+  </div>
+  <label class="check"><input type="checkbox" id="prefetch" checked> Pobieranie aplikacji w tle</label>
+  <div class="seg" id="theme"><button data-v="light" aria-pressed="true">Jasny</button><button data-v="dark" aria-pressed="false">Ciemny</button></div>
+  <button class="btn" id="play">▶ Odtwórz ładowanie</button>
+</div>
+<main>
+  <section class="card">
+    <h2>Teraz</h2>
+    <p class="sub">Logo na środku ekranu, potem rail z tym samym logo w środku, potem aplikacja. Dwa przeskoki układu.</p>
+    <div class="viewport"><div class="screen" id="before"></div></div>
+    <div class="timeline"><div class="track"><div class="fill" id="fill-before"></div></div><div class="marks" id="marks-before"></div></div>
+    <div class="caption" id="cap-before"></div>
+  </section>
+  <section class="card">
+    <h2>Propozycja</h2>
+    <p class="sub">HTML z serwera to już rama i szkielet tej aplikacji. React i dane wypełniają te same miejsca.</p>
+    <div class="viewport"><div class="screen" id="after"></div></div>
+    <div class="timeline"><div class="track"><div class="fill" id="fill-after"></div></div><div class="marks" id="marks-after"></div></div>
+    <div class="caption" id="cap-after"></div>
+  </section>
+  <section class="card notes">
+    <h2>Co się zmienia w kodzie</h2>
+    <p class="sub">Po odtworzeniu kliknij ikony w railu w obu ekranach, żeby zobaczyć przejścia między aplikacjami. Czasy są przykładowe, nie zmierzone.</p>
+    <ol>
+      <li><b>Szkielet w HTML-u.</b> <span>Fallback w <code>PanelPage.astro</code> renderuje statyczny rail (z <code>config/apps.ts</code>, aktywna aplikacja z adresu) i szkielet ekranu (<code>appScreenKey</code>), czysty HTML i CSS. <code>--rail-w</code> i motyw są już ustawiane przed pierwszym malowaniem.</span></li>
+      <li><b>Ten sam szkielet jako fallback <code>Suspense</code>.</b> <span>W <code>Screen</code> zamiast <code>AppLoading</code>: przejście HTML → React → aplikacja nie przesuwa niczego. <code>AppLoading</code> zostaje dla ekranów bez ramy.</span></li>
+      <li><b>Pobieranie chunków w tle.</b> <span>Po starcie, w <code>requestIdleCallback</code>, importujemy chunki aplikacji z raila, więc pierwsze wejście do Chatu czy Kalendarza nie pokazuje szkieletu.</span></li>
+      <li><b>Pasek nawigacji z opóźnieniem.</b> <span>Zamiast statycznej kreski 0,5 px: przesuwający się pasek 2 px, który pojawia się dopiero po 150 ms, więc szybkie przejścia nie migają.</span></li>
+    </ol>
+    <p class="sub" style="margin-top:12px">Całkowity czas do gotowej aplikacji się nie zmienia, bo chunk nadal czeka na router. Zysk to układ widoczny od pierwszej klatki i brak przeskoków. Realne skrócenie czasu dałby <code>modulepreload</code> chunka ekranu w <code>&lt;head&gt;</code>, co wymaga manifestu Vite (osobny krok).</p>
+  </section>
+</main>
+
+<script>
+const ic = (d) => `<svg class="i" viewBox="0 0 24 24">${d}</svg>`
+const I = {
+  mail: ic('<rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>'),
+  chat: ic('<path d="M14 9a2 2 0 0 1-2 2H6l-4 4V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2z"/><path d="M18 9h2a2 2 0 0 1 2 2v11l-4-4h-6a2 2 0 0 1-2-2v-1"/>'),
+  notes: ic('<path d="M13.4 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7.4"/><path d="M2 6h4M2 10h4M2 14h4M2 18h4"/><path d="M21.378 5.626a1 1 0 1 0-3.004-3.004l-5.01 5.012a2 2 0 0 0-.506.854l-.837 2.87a.5.5 0 0 0 .62.62l2.87-.837a2 2 0 0 0 .854-.506z"/>'),
+  calendar: ic('<path d="M8 2v4M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01"/>'),
+  drive: ic('<path d="M22 12H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/>'),
+  contacts: ic('<path d="M16 2v2M8 2v2M7 22v-2a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v2"/><circle cx="12" cy="11" r="3"/><rect x="3" y="4" width="18" height="18" rx="2"/>'),
+  collections: ic('<ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5V19A9 3 0 0 0 21 19V5"/><path d="M3 12A9 3 0 0 0 21 12"/>'),
+  bell: ic('<path d="M10.268 21a2 2 0 0 0 3.464 0"/><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/>'),
+  search: ic('<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>'),
+  plus: ic('<path d="M5 12h14M12 5v14"/>'),
+  inbox: ic('<path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/>'),
+  star: ic('<path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.12 2.12 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.12 2.12 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.12 2.12 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.12 2.12 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.12 2.12 0 0 0 1.597-1.16z"/>'),
+  send: ic('<path d="M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z"/><path d="m21.854 2.147-10.94 10.939"/>'),
+  file: ic('<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/>'),
+  folder: ic('<path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/>'),
+  hash: ic('<path d="M4 9h16M4 15h16M10 3 8 21M16 3l-2 18"/>'),
+  trash: ic('<path d="M3 6h18M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>'),
+}
+const APPS = [
+  ["mail", "Mail", 3], ["chat", "Chat", 1], ["notes", "Notes"], ["calendar", "Calendar"],
+  ["drive", "Drive"], ["contacts", "Contacts"], ["collections", "Collections"],
+]
+const COLORS = ["#2bb3a3", "#8b7cf6", "#e6a23c", "#e66aa8", "#5b7cfa", "#d9534f", "#64748b"]
+const t = (s, cls = "") => `<span class="t ${cls}">${s}</span>`
+const av = (i, cls = "") => `<span class="av ${cls}" style="background:${COLORS[i % COLORS.length]}"></span>`
+const item = (icon, label, n, on) => `<div class="item${on ? " on" : ""}"><span class="ic">${icon}</span>${t(label)}${n ? `<span class="n">${t(n)}</span>` : ""}</div>`
+const newBtn = (label, key = "C") => `<div class="newbtn"><span class="ic">${I.plus}</span>${t(label)}<kbd class="hide-sk">${key}</kbd></div>`
+
+// One builder per app: { rail, panel }. Skeleton = the same HTML under .sk.
+const SCREENS = {
+  mail: () => ({
+    rail: newBtn("New e-mail") + `<div class="sec">${t("All mailboxes")}</div>` +
+      [["inbox", "Inbox", "3", 1], ["star", "Starred"], ["file", "Drafts", "2"], ["send", "Sent"], ["folder", "Archived"], ["trash", "Trash"]].map(([i, l, n, on]) => item(I[i], l, n, on)).join("") +
+      `<div class="sec">${t("Mailboxes")}</div>` +
+      [["anna@acme.example", 0], ["support@acme.example", 1], ["billing@acme.example", 2]].map(([m, c]) => `<div class="item"><span class="dot" style="background:${COLORS[c]}"></span>${t(m)}</div>`).join(""),
+    panel: `<div class="col list"><div class="lh"><h3>${t("Inbox")} <small>${t("3 unread · All mailboxes")}</small></h3></div>
+      <div class="search"><span class="ic">${I.search}</span>${t("Search mail")}</div>` +
+      [["Marta Kaczmarek", "08:00 PM", "Contract for the spring campaign", "Hi Anna, Attached is the signed contract for the spring campaign"],
+       ["Oliver Smith", "07:45 PM", "Can't log in after the password reset", "Hello, I reset my password this morning but the new one"],
+       ["Lena Weber", "07:17 PM", "Invoice 2026-114 has the wrong VAT number", "Hi team, Our VAT number on invoice 2026-114 is wrong"],
+       ["Tomasz Wiśniewski", "06:54 PM", "Notes from the client call", "Anna, I put the notes from today's call in the shared folder"],
+       ["GitHub", "05:59 PM", "[acme/web] Pull request #482 merged", "Diana merged pull request #482: new pricing page."],
+       ["Sofía García", "04:59 PM", "Question about shared mailboxes", "Hi! Can two people answer from the same support address?"],
+       ["Diana Nowak", "03:49 PM", "Design review moved to Thursday", "Moved the design review to Thursday 11:00, same room"]]
+        .map(([n, tm, s, p], i) => `<div class="row" style="border-left-color:${i < 3 ? COLORS[i % 2] : "color-mix(in srgb," + COLORS[i % 3] + " 35%,transparent)"}"><div class="top">${av(i)}${t(n, i < 3 ? "" : "")}<span class="time">${t(tm)}</span></div><div class="s">${t(s)}</div><div class="p">${t(p)}</div></div>`).join("") +
+      `</div><div class="empty hide-sk"><div><b>No thread open</b>Pick one on the left, or press ? for shortcuts.</div></div>`,
+  }),
+  chat: () => ({
+    rail: newBtn("New message") + `<div class="sec">${t("Channels")}</div>` +
+      ["general", "brightloop", "design", "support"].map((c, i) => item(I.hash, c, i === 1 ? "4" : "", i === 0)).join("") +
+      `<div class="sec">${t("Direct messages")}</div>` +
+      ["Marek Zieliński", "Diana Nowak", "Tomasz Wiśniewski"].map((n, i) => `<div class="item">${av(i + 2).replace("av", "av")}${t(n)}</div>`).join(""),
+    panel: `<div class="col" style="flex:1"><div class="ph"><span class="ic">${I.hash}</span><h3>${t("general")}</h3><span class="chip hide-sk">12 members</span></div><div style="padding:10px 0">` +
+      [["Marek Zieliński", "9:12", "Morning! Brightloop signed, contract is in the shared drive."],
+       ["Diana Nowak", "9:20", "Great news. I'll set up the kickoff for Thursday."],
+       ["Anna Kowalska", "9:31", "I'll draft the welcome e-mail and send it for review before noon."],
+       ["Tomasz Wiśniewski", "10:02", "Client call notes are in Notes, linked from the deal."],
+       ["Marek Zieliński", "10:40", "Thanks all. Let's keep the timeline in the Deals board."]]
+        .map(([n, tm, x], i) => `<div class="msg">${av(i + 2, "lg")}<div class="b"><div class="who">${t(n)}<small>${t(tm)}</small></div><div>${t(x)}</div></div></div>`).join("") +
+      `</div><div class="composer">${t("Message #general")}</div></div>`,
+  }),
+  calendar: () => {
+    const days = Array.from({ length: 35 }, (_, i) => i - 5).map((d) => d < 1 ? "" : d > 30 ? "" : d)
+    const ev = [[1, 1, 2, "Standup", 0], [2, 3, 2.5, "Brightloop kickoff", 1], [4, 2, 1.5, "Design review", 2], [5, 5, 1, "1:1 Marek", 3], [3, 6, 2, "Client call", 4]]
+    return {
+      rail: newBtn("New event") + `<div class="sec">${t("November 2026")}</div><div class="mini">` + "MTWTFSS".split("").map((d) => `<span>${t(d)}</span>`).join("") +
+        days.map((d) => `<span class="${d === 27 ? "today" : ""}">${d ? t(d) : ""}</span>`).join("") + `</div><div class="sec">${t("My calendars")}</div>` +
+        [["Anna Kowalska", 0], ["Team", 1], ["Holidays in Poland", 2]].map(([n, c]) => `<div class="item"><span class="dot" style="background:${COLORS[c]}"></span>${t(n)}</div>`).join(""),
+      panel: `<div class="col" style="flex:1"><div class="ph"><h3>${t("23 – 29 November 2026")}</h3><div class="r"><span class="chip">${t("Week")}</span><span class="chip">${t("Today")}</span></div></div><div class="week" style="position:relative">` +
+        `<div class="dh"></div>` + ["Mon 23", "Tue 24", "Wed 25", "Thu 26", "Fri 27", "Sat 28", "Sun 29"].map((d) => { const [a, b] = d.split(" "); return `<div class="dh">${t(a)}<b>${t(b)}</b></div>` }).join("") +
+        Array.from({ length: 10 }, (_, h) => `<div class="hr">${t(h + 8 + ":00")}</div>` + "<div class='c'></div>".repeat(7)).join("") +
+        ev.map(([day, top, len, x, c]) => `<div class="ev" style="left:calc(56px + (100% - 56px) / 7 * ${day - 1} + 3px);width:calc((100% - 56px) / 7 - 6px);top:calc(44px + (100% - 44px) / 10 * ${top});height:calc((100% - 44px) / 10 * ${len} - 3px);background:color-mix(in srgb,${COLORS[c]} 22%,var(--background));border-left:3px solid ${COLORS[c]}">${x}</div>`).join("") +
+        `</div></div>`,
+    }
+  },
+  notes: () => ({
+    rail: newBtn("New note") + `<div class="sec">${t("Notes")}</div>` +
+      ["Brightloop kickoff", "Client call 26.11", "Onboarding checklist", "Q1 marketing plan", "Office wifi", "Meeting notes: design review"].map((n, i) => item(I.file, n, "", i === 0)).join(""),
+    panel: `<div class="col" style="flex:1"><div class="ph"><span class="chip">${t("Team")}</span><div class="r">${av(1)}${av(2)}${av(3)}</div></div><div class="doc">
+      <h2>${t("Brightloop kickoff")}</h2><div style="color:var(--muted-foreground);font-size:13px">${t("Edited by Diana Nowak · 10 minutes ago")}</div>
+      <p>${t("Goals for the spring campaign: three launch e-mails, a landing page and a social calendar agreed with the client before the end of December.")}</p>
+      <p>${t("Owners: Anna writes the e-mails, Diana runs design, Tomasz keeps the client in the loop. Weekly check-in on Thursdays at 11:00.")}</p>
+      <p>${t("Open questions: budget for paid social, final sign-off person on the client side, and whether the landing page needs a Polish version.")}</p></div></div>`,
+  }),
+  drive: () => ({
+    rail: newBtn("New", "N") + [["drive", "My drive", "", 1], ["contacts", "Shared with me"], ["calendar", "Recent"], ["star", "Starred"], ["trash", "Trash"]].map(([i, l, n, on]) => item(I[i], l, n, on)).join("") +
+      `<div class="sec">${t("Folders")}</div>` + ["Brightloop", "Contracts", "Design", "Finance"].map((f) => item(I.folder, f)).join(""),
+    panel: `<div class="col" style="flex:1"><div class="ph"><h3>${t("My drive")}</h3><div class="r"><span class="chip">${t("Name")}</span><span class="chip">${t("List")}</span></div></div><div class="tbl">
+      <div class="tr th">${t("Name")}${t("Owner")}${t("Modified")}${t("Size")}</div>` +
+      [["Brightloop", "folder", "Marek Zieliński", "Today", "—"], ["Contracts", "folder", "Anna Kowalska", "Yesterday", "—"], ["Spring campaign brief.pdf", "PDF", "Diana Nowak", "Nov 25", "1.2 MB"],
+       ["Budget 2027.csv", "CSV", "Marek Zieliński", "Nov 24", "48 KB"], ["Logo final.png", "PNG", "Diana Nowak", "Nov 22", "320 KB"], ["Meeting notes.txt", "TXT", "Tomasz Wiśniewski", "Nov 20", "4 KB"], ["Invoice 2026-114.pdf", "PDF", "Anna Kowalska", "Nov 18", "210 KB"]]
+        .map(([n, k, o, m, s], i) => `<div class="tr"><div class="nm">${k === "folder" ? `<span class="ic" style="color:var(--muted-foreground)">${I.folder}</span>` : `<span class="fb" style="background:${COLORS[i % 7]}">${k}</span>`}${t(n)}</div><span class="mt">${t(o)}</span><span class="mt">${t(m)}</span><span class="mt">${t(s)}</span></div>`).join("") +
+      `</div></div>`,
+  }),
+  contacts: () => ({
+    rail: newBtn("New contact") + item(I.contacts, "All contacts", "128", true) + item(I.star, "Our people", "9") + `<div class="sec">${t("Groups")}</div>` + ["Clients", "Suppliers", "Press"].map((g, i) => `<div class="item"><span class="dot" style="background:${COLORS[i]}"></span>${t(g)}</div>`).join(""),
+    panel: `<div class="col list" style="width:360px"><div class="search" style="margin-top:14px"><span class="ic">${I.search}</span>${t("Search contacts")}</div>` +
+      [["Marta Kaczmarek", "marta@brightloop.example"], ["Oliver Smith", "oliver@northwind.example"], ["Lena Weber", "lena@weber-druck.example"], ["Sofía García", "sofia@garcia.example"], ["Felix Wagner", "felix@wagner.example"], ["Diana Nowak", "diana@acme.example"]]
+        .map(([n, e], i) => `<div class="row" style="${i === 0 ? "background:var(--muted)" : ""}"><div class="top">${av(i, "lg")}<div style="display:grid">${t(n)}<span style="font-size:12px;color:var(--muted-foreground)">${t(e)}</span></div></div></div>`).join("") +
+      `</div><div class="col" style="flex:1"><div class="banner"></div><div style="padding:0 28px;margin-top:-36px">${av(0, "xl")}<h3 style="margin:10px 0 2px;font-size:20px;font-weight:600">${t("Marta Kaczmarek")}</h3><div style="color:var(--muted-foreground);margin-bottom:16px">${t("Marketing lead · Brightloop")}</div>` +
+      [["E-mail", "marta@brightloop.example"], ["Phone", "+48 501 222 333"], ["Company", "Brightloop"], ["Groups", "Clients"]].map(([l, v]) => `<div class="field"><span class="l">${t(l)}</span>${t(v)}</div>`).join("") + `</div></div>`,
+  }),
+  collections: () => ({
+    rail: newBtn("New record") + `<div class="sec">${t("Collections")}</div>` + [["Tasks", "24", 1], ["Deals", "9"], ["Equipment rental", "31"]].map(([l, n, on]) => item(I.collections, l, n, on)).join("") +
+      `<div class="sec">${t("Views")}</div>` + ["My tasks", "This cycle", "Triage"].map((v) => item(I.file, v)).join(""),
+    panel: `<div class="col" style="flex:1;min-width:0"><div class="ph"><h3>${t("Tasks")}</h3><div class="r"><span class="chip">${t("Board")}</span><span class="chip">${t("Filter")}</span></div></div><div class="board">` +
+      [["Todo", 2, ["Write launch e-mails", "Pick landing page fonts", "Book the photographer"]], ["In progress", 4, ["Social calendar for December", "Client logo variants"]], ["Review", 1, ["Spring campaign brief", "Pricing page copy"]], ["Done", 0, ["Kickoff agenda", "Contract signed"]]]
+        .map(([h, c, cards]) => `<div class="bcol"><h4><span class="dot" style="background:${COLORS[c]}"></span>${t(h)}</h4>` + cards.map((x, i) => `<div class="bcard"><span class="k">${t("TAS-" + (12 + i * 3 + c))}</span>${t(x)}<div style="display:flex;justify-content:flex-end">${av(i + c)}</div></div>`).join("") + `</div>`).join("") +
+      `</div></div>`,
+  }),
+}
+
+const switcher = (active, clickable = true) => `<nav class="switcher"><img class="logo" src="../../public/logo.svg" alt="">` +
+  APPS.map(([id, label, badge]) => `<button class="sw" data-app="${id}" ${id === active ? 'aria-current="page"' : ""}>${I[id]}<small>${label}</small>${badge ? `<span class="badge">${badge}</span>` : ""}</button>`).join("") +
+  `<div class="bottom">${I.bell}</div></nav>`
+const splash = (inPanel) => `<div class="splash${inPanel ? " in" : ""}"><div class="box"><div style="display:flex;flex-direction:column;align-items:center;gap:16px"><img src="../../public/logo.svg" alt=""><span class="nm">Work Inbox</span></div><div class="ld"><span class="dots"><i></i><i></i><i></i></span>Loading…</div></div></div>`
+
+// view: "splash" | "frame-splash" | "skeleton" | "content"; nav: null | "line" | "progress"
+function render(el, s) {
+  if (s.view === "splash") { el.innerHTML = `<div class="app" style="background:var(--background)">${splash()}</div>`; return }
+  const app = s.app
+  const bar = s.nav === "line" ? '<div class="line"></div>' : s.nav === "progress" ? '<div class="progress"></div>' : ""
+  if (s.view === "frame-splash") {
+    el.innerHTML = `<div class="app">${switcher(app)}<div class="panel" style="margin-left:0">${bar}${splash(true)}</div></div>`
+    return
+  }
+  const sc = SCREENS[app]()
+  el.innerHTML = `<div class="app ${s.view === "skeleton" ? "sk" : ""}">${switcher(app)}<aside class="rail">${sc.rail}</aside><div class="panel">${bar}${sc.panel}</div></div>`
+  // the switcher is real HTML in both cases: no bars, and badges show only with data
+  el.querySelector(".switcher").classList.toggle("sk", false)
+  if (s.view === "skeleton") el.querySelectorAll(".switcher .badge").forEach((b) => (b.style.visibility = "hidden"))
+}
+
+// ---- simulation ----
+const state = { app: "mail", speed: 1, prefetch: true }
+const T = () => ({ router: 450 * state.speed, chunk: 350 * state.speed, loader: 260 * state.speed })
+const stages = {
+  before: { el: document.getElementById("before"), visited: new Set(), current: null, timers: [] },
+  after: { el: document.getElementById("after"), visited: new Set(), current: null, timers: [] },
+}
+const caps = {
+  before: [["HTML z serwera", "Pusta biała strona z logo na środku i „Loading…”."], ["JS routera", "Pojawia się rail, a w panelu znowu to samo logo (fallback Suspense)."], ["Chunk aplikacji", "Aplikacja w końcu się pokazuje. Wszystko przeskoczyło dwa razy."]],
+  after: [["HTML z serwera", "Rail i szkielet tej aplikacji od pierwszej klatki, w motywie i szerokości użytkownika."], ["JS routera", "React przejmuje stronę, szkielet zostaje ten sam (fallback Suspense = szkielet)."], ["Chunk aplikacji", "Treść wpada w te same miejsca. Nic się nie przesuwa. W tle dociągają się inne aplikacje."]],
+}
+function marks(id) {
+  const { router, chunk } = T(), total = router + chunk
+  document.getElementById("marks-" + id).innerHTML = [[0, "0 ms · HTML"], [router, `${Math.round(router)} ms · router`], [total, `${Math.round(total)} ms · aplikacja`]]
+    .map(([x, l]) => `<span style="left:${(x / total) * 92}%">${l}</span>`).join("")
+}
+function caption(id, i) { const [h, x] = caps[id][i]; document.getElementById("cap-" + id).innerHTML = `<b>${h}.</b> ${x}` }
+function clear(st) { st.timers.forEach(clearTimeout); st.timers = []; cancelAnimationFrame(st.raf) }
+function play() {
+  const { router, chunk } = T(), total = router + chunk
+  for (const id of ["before", "after"]) {
+    const st = stages[id]; clear(st); marks(id)
+    st.visited = new Set(); st.current = state.app; st.ready = false
+    const fill = document.getElementById("fill-" + id)
+    const start = performance.now()
+    const tick = () => { const p = Math.min(1, (performance.now() - start) / total); fill.style.width = p * 92 + "%"; if (p < 1) st.raf = requestAnimationFrame(tick) }
+    tick()
+    render(st.el, { app: state.app, view: id === "before" ? "splash" : "skeleton" }); caption(id, 0)
+    st.timers.push(setTimeout(() => { render(st.el, { app: state.app, view: id === "before" ? "frame-splash" : "skeleton" }); caption(id, 1) }, router))
+    st.timers.push(setTimeout(() => {
+      render(st.el, { app: state.app, view: "content" }); caption(id, 2); fill.style.width = "100%"
+      st.visited.add(state.app); st.ready = true
+      if (id === "after" && state.prefetch) st.timers.push(setTimeout(() => APPS.forEach(([a]) => st.visited.add(a)), 400 * state.speed))
+    }, total))
+  }
+}
+function navigate(id, app) {
+  const st = stages[id]
+  if (!st.ready || app === st.current) return
+  clear(st)
+  const { loader, chunk } = T(), from = st.current
+  const needChunk = !st.visited.has(app)
+  if (id === "before") render(st.el, { app: from, view: "content", nav: "line" })
+  else st.timers.push(setTimeout(() => render(st.el, { app: from, view: "content", nav: "progress" }), 150))
+  st.timers.push(setTimeout(() => {
+    st.current = app
+    if (!needChunk) return render(st.el, { app, view: "content" })
+    render(st.el, { app, view: id === "before" ? "frame-splash" : "skeleton" })
+    st.timers.push(setTimeout(() => { st.visited.add(app); render(st.el, { app, view: "content" }) }, chunk))
+  }, loader))
+  document.getElementById("cap-" + id).innerHTML = id === "before"
+    ? `<b>Przejście.</b> Statyczna kreska 0,5 px u góry${needChunk ? ", potem logo na środku panelu, bo chunk nie był pobrany" : ""}.`
+    : `<b>Przejście.</b> Pasek tylko gdy trwa dłużej niż 150 ms${needChunk ? ", potem szkielet tej aplikacji, bo chunk nie był pobrany" : ". Chunk był pobrany w tle, więc aplikacja jest od razu"}.`
+}
+for (const id of ["before", "after"]) stages[id].el.addEventListener("click", (e) => { const b = e.target.closest(".sw"); if (b) navigate(id, b.dataset.app) })
+
+// ---- controls ----
+const appsSeg = document.getElementById("apps")
+appsSeg.innerHTML = APPS.map(([id, l]) => `<button data-v="${id}" aria-pressed="${id === state.app}">${l}</button>`).join("")
+function seg(el, fn) { el.addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; el.querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", x === b)); fn(b.dataset.v) }) }
+seg(appsSeg, (v) => { state.app = v; play() })
+seg(document.getElementById("speed"), (v) => { state.speed = +v; play() })
+seg(document.getElementById("theme"), (v) => document.documentElement.classList.toggle("dark", v === "dark"))
+document.getElementById("prefetch").addEventListener("change", (e) => { state.prefetch = e.target.checked; play() })
+document.getElementById("play").addEventListener("click", play)
+
+// scale the 1280×800 screens to their cards
+const ro = new ResizeObserver((entries) => entries.forEach((en) => en.target.firstElementChild.style.transform = `scale(${en.contentRect.width / 1280})`))
+document.querySelectorAll(".viewport").forEach((v) => ro.observe(v))
+play()
+</script>
+</body>
+</html>

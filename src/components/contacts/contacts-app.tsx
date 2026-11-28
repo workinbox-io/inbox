@@ -45,6 +45,8 @@ import { ListBody, ListEmpty, ListHeader, ListPane, ListRow, ListSearch } from "
 import { Rail, RailAction, RailItem, RailList, RailSection, RailSectionButton } from "@/components/workspace/rail"
 import { SplitView } from "@/components/workspace/split-view"
 import { foldAway, isTyping, Kbd, shortcutsPaused, tint, useAppLayout, useMounted, WORKSPACE_COLORS } from "@/components/workspace/ui"
+import { SenderDeals } from "@/components/crm/sender-deals"
+import { appOn } from "@/config/modules"
 import { api } from "@/lib/api-client"
 import { IMPORT_MAX_BYTES, parseContactsFile, toCsv, toVcards } from "@/lib/contacts/import"
 import { clickSelect, type Selection } from "@/lib/drive/explorer"
@@ -879,6 +881,11 @@ function ContactPane({
           ) : null}
 
           {email ? <Conversations id={contact.id} email={email} /> : null}
+          {email && appOn("crm") ? (
+            <Card title={t("CRM")}>
+              <div className="px-2 pb-2"><SenderDeals email={email} name={contact.name || null} subject="" heading={false} /></div>
+            </Card>
+          ) : null}
 
           <p className="text-muted-foreground flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-xs sm:justify-start">
             <span>{t(SOURCE[contact.source])}</span>

@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Work Inbox — Poczta</title>
+<style>
+:root{color-scheme:light;--canvas:#eeefeb;--paper:#fff;--soft:#f6f7f4;--ink:#1d2722;--muted:#58665e;--line:#dce3dc;--brand:#205440;--tint:#e6f0e9;--inverse:#fff}
+:root[data-dark]{color-scheme:dark;--canvas:#171c19;--paper:#222a25;--soft:#29332c;--ink:#edf3ee;--muted:#afbeb3;--line:#3e4c42;--brand:#a7e2c3;--tint:#314c3e;--inverse:#182820}
+*{box-sizing:border-box}body{margin:0;background:var(--canvas);color:var(--ink);font:14px/1.45 system-ui,sans-serif}button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;background:transparent;border-radius:8px;padding:8px 10px}button:hover,button[aria-pressed=true]{background:var(--tint)}:focus-visible{outline:2px solid var(--brand);outline-offset:2px}svg{width:17px;height:17px;vertical-align:middle;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round;flex:none}.icon{width:36px;height:36px;padding:0;display:inline-grid;place-items:center}.primary{display:inline-flex;align-items:center;justify-content:center;gap:8px;background:var(--brand);color:var(--inverse);font-weight:650}.primary:hover{background:var(--brand);opacity:.9}.muted,small,time{color:var(--muted)}
+.review{max-width:1472px;margin:auto;padding:26px clamp(12px,3vw,42px) 14px;display:flex;align-items:end;justify-content:space-between;gap:16px;flex-wrap:wrap}.review h1{font-size:clamp(24px,4vw,38px);letter-spacing:-.055em;margin:0}.review p{margin:4px 0 0;color:var(--muted)}.switches,.switch{display:flex;gap:4px;flex-wrap:wrap}.switch{border:1px solid var(--line);padding:3px;background:var(--paper);border-radius:12px}.switch button{padding:6px 10px}
+.stage{padding:10px clamp(8px,3vw,42px) 32px;max-width:1472px;margin:auto}.preview{background:var(--paper);border:1px solid var(--line);border-radius:17px;overflow:hidden;box-shadow:0 18px 55px #10241814;container:mail / inline-size}.preview.phone{max-width:390px;margin:auto}.shell{display:grid;grid-template-columns:58px 188px minmax(0,1fr);min-height:650px}
+.rail,.folders{background:var(--soft);border-right:1px solid var(--line);padding:12px 8px}.rail{display:flex;align-items:center;flex-direction:column;gap:8px}.mark{display:grid;place-items:center;border-radius:11px;background:var(--brand);color:var(--inverse);width:34px;height:34px;font-weight:750;margin-bottom:12px}.folders{padding:16px 12px}.workspace{font-weight:700;margin:2px 0 20px;display:flex;align-items:center;gap:8px}.workspace b{display:grid;place-items:center;background:var(--tint);border-radius:8px;width:30px;height:30px;color:var(--brand)}.folders .primary{width:100%;margin-bottom:18px}.folder{display:flex;align-items:center;gap:8px;width:100%;text-align:left}.folder strong{margin-left:auto;font-size:12px}
+.main{min-width:0}.bar{min-height:52px;display:flex;align-items:center;gap:6px;padding:7px 15px;border-bottom:1px solid var(--line)}.bar h2{margin:0;font-size:15px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.grow{flex:1;min-width:0}.global{background:var(--soft)}.global .search{max-width:400px;margin:auto}.search{display:flex;align-items:center;gap:8px;background:var(--paper);border:1px solid var(--line);border-radius:9px;padding:0 9px;min-width:0}.search input{border:0;background:none;width:100%;min-width:0;height:34px;outline:none}.search:focus-within{outline:2px solid var(--brand)}kbd{font:11px system-ui;white-space:nowrap;color:var(--muted)}.mobile,.mobile-compose{display:none}.command{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}.bulk{background:var(--tint);color:var(--ink)}.columns{display:grid;grid-template-columns:minmax(0,1fr)}.columns.open{grid-template-columns:minmax(220px,32%) minmax(0,1fr)}.list{min-width:0}.open .list{border-right:1px solid var(--line)}.row{display:flex;align-items:start;gap:10px;padding:12px 15px;border-bottom:1px solid var(--line)}[hidden]{display:none!important}.row:hover,.row.active{background:var(--soft)}.row input{accent-color:var(--brand);margin:12px 0 0}.message{display:grid;grid-template-columns:34px minmax(0,1fr) auto;align-items:start;gap:9px;text-align:left;padding:0;min-width:0;flex:1}.avatar{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--tint);color:var(--brand);font-size:11px;font-weight:700}.summary{min-width:0}.summary span,.summary strong{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.summary .subject{font-weight:620}.summary small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.unread{color:var(--brand);font-weight:750}.reader{min-width:0}.thread{padding:24px clamp(14px,3vw,36px);max-width:760px}.thread h2{font-size:clamp(21px,3vw,30px);line-height:1.14;letter-spacing:-.04em;margin:0 0 16px}.person{display:flex;align-items:center;gap:10px;padding:14px 0;border-block:1px solid var(--line)}.person small{display:block}.thread p{max-width:60ch}.attachment{background:var(--soft);border:1px solid var(--line);margin:8px 0 16px}.chips{display:flex;gap:6px;flex-wrap:wrap}.chips button{border:1px solid var(--line)}.local{display:none;padding:8px 12px;border-bottom:1px solid var(--line)}.direct .local{display:block}.direct .global .search{visibility:hidden}.direct .mobile-search{display:none}.status{margin:0;padding:6px 15px;background:var(--tint)}.status:empty{display:none}
+dialog{max-width:min(420px,calc(100% - 24px));width:100%;background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:15px;padding:18px}dialog::backdrop{background:#15251b66}dialog h2{margin:0 0 10px}dialog form{margin-top:12px}dialog input,textarea{width:100%;padding:8px;background:var(--soft);color:inherit;border:1px solid var(--line);border-radius:8px}dialog textarea{min-height:100px;font:inherit}
+@container mail (max-width: 750px){.shell{display:block;min-height:650px}.rail,.folders,.desktop,.global .search,.columns.open>.list{display:none}.mobile,.mobile-compose{display:inline-grid}.columns.open{display:block}.bar{padding-inline:10px}.global{min-height:46px}.command span{display:none}.thread{padding-top:18px}.row{padding-inline:11px}.global h2{font-weight:720}.direct .local{display:block}}
+</style>
+</head>
+<body>
+<header class="review">
+  <div><h1>Nagłówki Poczty</h1><p>Te same wiadomości, dwa sposoby organizacji poleceń.</p></div>
+  <div class="switches">
+    <div class="switch" aria-label="Projekt"><button data-mode="compact" aria-pressed="true">Kompaktowy</button><button data-mode="direct" aria-pressed="false">Z poleceniami</button></div>
+    <div class="switch" aria-label="Rozmiar"><button data-size="wide" aria-pressed="true">Desktop</button><button data-size="phone" aria-pressed="false">Telefon</button><button id="theme" aria-pressed="false">Ciemny</button></div>
+  </div>
+</header>
+<main class="stage"><div class="preview" id="preview"></div></main>
+<dialog id="dialog" aria-labelledby="dialog-title"><h2 id="dialog-title"></h2><div id="dialog-body"></div><form method="dialog"><button>Zamknij</button></form></dialog>
+<script>
+const paths={
+ mail:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>',
+ chat:'<path d="M20 15a3 3 0 0 1-3 3H8l-5 3V6a3 3 0 0 1 3-3h11a3 3 0 0 1 3 3z"/>',
+ calendar:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4m8-4v4"/>',
+ grid:'<rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><rect x="14" y="14" width="6" height="6" rx="1"/>',
+ bell:'<path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9m-8 12a2 2 0 0 0 4 0"/>',
+ search:'<circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 5 5"/>',
+ edit:'<path d="m15 5 4 4M4 20l4-.8L21 6l-3-3L5 16z"/>',
+ back:'<path d="m11 5-7 7 7 7m-7-7h16"/>',
+ archive:'<rect x="3" y="4" width="18" height="4" rx="1"/><path d="M5 8v12h14V8m-9 4h4"/>',
+ trash:'<path d="M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15m-8-11v7m4-7v7"/>',
+ more:'<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>',
+ reply:'<path d="m9 6-6 6 6 6M3 12h11c4 0 6 2 6 6"/>',
+ close:'<path d="m6 6 12 12M18 6 6 18"/>',
+ folder:'<path d="M3 6h7l2 2h9v12H3z"/>'
+}
+const messages=[
+ ['AN','Aleksandra Nowak','Plan wdrożenia dla zespołu operacyjnego','Przesyłam zaktualizowany harmonogram i zakres na pierwszy tydzień.', '10:42',true],
+ ['MK','Michał Kowal','Dostęp do materiałów dla klienta','Czy możemy udostępnić folder zespołowi Northstar?','09:18',true],
+ ['ZW','Zofia Wiśniewska','Uwagi po przeglądzie sprintu','Zebrałam najważniejsze decyzje i rzeczy do omówienia.','Wczoraj',true],
+ ['PT','Piotr Tomaszewski','Podsumowanie spotkania z Northstar','Dzięki za spotkanie. W załączniku znajdziecie notatki.','Wczoraj',false],
+ ['JL','Joanna Lis','Terminy warsztatów w grudniu','Poniżej trzy propozycje na spotkanie z zespołem.','Środa',false],
+ ['WK','Wojciech Krawiec','Potwierdzenie zamówienia','Zamówienie zostało potwierdzone po stronie dostawcy.','Środa',false]
+]
+const preview=document.querySelector('#preview'), dialog=document.querySelector('#dialog')
+const selected=new Set(), archived=new Set(), removed=new Set()
+let mode='compact', size='wide', active=null, folder='Odebrane', query='', status=''
+const icon=(name)=>`<svg aria-hidden="true" viewBox="0 0 24 24">${paths[name]}</svg>`
+const action=(name,label,key,cls='')=>`<button class="icon ${cls}" title="${label}" aria-label="${label}" data-action="${key}">${icon(name)}</button>`
+const search=(label)=>`<label class="search">${icon('search')}<input type="search" aria-label="${label}" placeholder="${label}"><kbd>⌘ K</kbd></label>`
+const command=(name,label,key)=>`<button class="command" aria-label="${label}" title="${label}" data-action="${key}">${icon(name)}<span>${label}</span></button>`
+const compose=`<button class="primary" data-action="compose">${icon('edit')} Napisz</button>`
+const folders=[['Odebrane','mail'],['Archiwum','archive'],['Kosz','trash']]
+function visible(i){return (folder==='Kosz' ? removed.has(i) : folder==='Archiwum' ? archived.has(i)&&!removed.has(i) : !archived.has(i)&&!removed.has(i))&&messages[i].slice(1,4).join(' ').toLowerCase().includes(query)}
+function render(){
+ preview.className=`preview ${mode} ${size}`
+ const direct=mode==='direct', m=messages[active], count=selected.size
+ const tool=direct?command:action
+ const archive=tool('archive','Archiwizuj','archive'), trash=tool('trash','Przenieś do kosza','trash'), more=action('more','Więcej akcji','more')
+ preview.innerHTML=`<div class="shell">
+ <nav class="rail" aria-label="Aplikacje"><span class="mark">W</span><button class="icon" title="Poczta" aria-label="Poczta" aria-pressed="true" data-action="inbox">${icon('mail')}</button>${action('chat','Czat','apps')}${action('calendar','Kalendarz','apps')}${action('grid','Wszystkie aplikacje','apps')}</nav>
+ <nav class="folders" aria-label="Foldery"><div class="workspace"><b>N</b> Northstar Studio</div>${compose}
+ ${folders.map(([title,glyph])=>`<button class="folder" aria-pressed="${title===folder}" data-folder="${title}">${icon(glyph)}${title}${title==='Odebrane'?'<strong>3</strong>':''}</button>`).join('')}</nav>
+ <div class="main">
+ <header class="bar global"><h2 class="grow">Poczta</h2>${search('Szukaj w poczcie')}${action('search','Szukaj w poczcie','search','mobile mobile-search')}${action('grid','Aplikacje','apps','mobile')}${action('bell','Powiadomienia','notifications')}</header>
+ <p class="status" role="status">${status}</p>
+ <div class="columns ${m?'open':''}">
+ <section class="list" aria-label="Wiadomości">
+ <header class="bar ${count?'bulk':''}">
+ ${count?`${action('close','Wyczyść zaznaczenie','clear')}<h2 class="grow">Zaznaczone: ${count}</h2>${archive}${trash}${more}`:
+ `${action('folder','Foldery','folders','mobile')}<h2 class="grow">${folder}</h2>${direct?'<span class="mobile-compose">'+compose+'</span>':action('edit','Napisz','compose','mobile primary')}${action('more','Opcje folderu','more')}`}</header>
+ <div class="local">${search('Szukaj wiadomości')}</div>
+ <div id="rows">${messages.map(([initials,name,subject,snippet,time,unread],i)=>`<div class="row ${active===i?'active':''}" data-row="${i}" ${visible(i)?'':'hidden'}><input type="checkbox" data-select="${i}" aria-label="Zaznacz: ${subject}" ${selected.has(i)?'checked':''}><button class="message" data-message="${i}"><span class="avatar">${initials}</span><span class="summary"><strong class="${unread?'unread':''}">${name}</strong><span class="subject">${subject}</span><small>${snippet}</small></span><time>${time}</time></button></div>`).join('')}</div>
+ </section>
+ ${m?`<article class="reader"><header class="bar">${action('back','Wróć do listy','back','mobile')}<h2 class="grow">${direct?'Wiadomość':m[2]}</h2>${direct?command('reply','Odpowiedz','reply') : archive}${more}${action('close','Zamknij wiadomość','back','desktop')}</header>
+ <div class="thread"><h2>${m[2]}</h2><div class="person"><span class="avatar">${m[0]}</span><div><strong>${m[1]}</strong><small>do mnie · ${m[4]}</small></div></div>
+ <p>Cześć,</p><p>${m[3]}</p><p>Sprawdź proszę materiały przed kolejnym spotkaniem i daj znać, jeśli coś wymaga doprecyzowania.</p><p>Dzięki!<br>${m[1].split(' ')[0]}</p>
+ <button class="attachment" data-action="attachment">${icon('folder')} Materiały projektu.pdf</button><div class="chips"><button data-action="reply">${icon('reply')} Odpowiedz</button><button data-action="forward">Przekaż dalej</button></div></div></article>`:''}
+ </div></div></div>`
+ preview.querySelectorAll('input[type=search]').forEach(input=>input.value=query)
+}
+function show(title,html){document.querySelector('#dialog-title').textContent=title;document.querySelector('#dialog-body').innerHTML=html;dialog.showModal()}
+function folderButtons(){return folders.map(([name])=>`<button data-folder="${name}">${name}</button>`).join(' ')}
+function changeFolder(name){if(dialog.open)dialog.close();folder=name;active=null;selected.clear();query='';status='';render();preview.querySelector('.list h2').setAttribute('tabindex','-1');preview.querySelector('.list h2').focus()}
+document.addEventListener('input',e=>{
+ if(!preview.contains(e.target)||e.target.type!=='search')return
+ query=e.target.value.trim().toLowerCase()
+ preview.querySelectorAll('[data-row]').forEach(row=>row.hidden=!visible(+row.dataset.row))
+})
+document.addEventListener('change',e=>{
+ if(!('select' in e.target.dataset))return
+ const i=+e.target.dataset.select
+ if(e.target.checked)selected.add(i);else selected.delete(i)
+ render();preview.querySelector(`[data-select="${i}"]`).focus()
+})
+document.addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b)return
+ const {mode:newMode,size:newSize,message,action:key,folder:name}=b.dataset
+ if(newMode||newSize){mode=newMode||mode;size=newSize||size;document.querySelectorAll('[data-mode],[data-size]').forEach(item=>item.setAttribute('aria-pressed',String(item.dataset.mode===mode||item.dataset.size===size)));render();return}
+ if(b.id==='theme'){const dark=document.documentElement.toggleAttribute('data-dark');b.setAttribute('aria-pressed',String(dark));return}
+ if(name)return changeFolder(name)
+ if(message!==undefined){active=+message;status='';render();preview.querySelector('.reader h2').setAttribute('tabindex','-1');preview.querySelector('.reader h2').focus();return}
+ if(key==='inbox')return changeFolder('Odebrane')
+ if(key==='back'){const old=active;active=null;render();preview.querySelector(`[data-message="${old}"]`)?.focus();return}
+ if(key==='clear'){selected.clear();render();preview.querySelector('[data-select]')?.focus();return}
+ if(key==='archive'||key==='trash'){
+   if(dialog.open)dialog.close()
+   const fromThread=b.closest('.reader')||dialog.dataset.context==='thread'
+   const target=fromThread&&active!==null?[active]:[...selected]
+   target.forEach(i=>(key==='archive'?archived:removed).add(i))
+   selected.clear();active=null;status=`${key==='archive'?'Zarchiwizowano':'Przeniesiono do kosza'}: ${target.length}`;render()
+   preview.querySelector('[data-message]')?.focus();return
+ }
+ if(key==='folders')return show('Foldery',folderButtons())
+ if(key==='notifications')return show('Powiadomienia','<p>Nie masz nowych powiadomień.</p>')
+ if(key==='apps')return show('Aplikacje','<button data-action="inbox">Poczta</button><p class="muted">Czat · Kalendarz · Dysk</p>')
+ if(key==='search'&&active!==null){
+   show('Szukaj w poczcie','<input type="search" aria-label="Szukaj w poczcie"><button data-action="find">Pokaż wyniki</button>');return
+ }
+ if(key==='find'){query=dialog.querySelector('input').value.trim().toLowerCase();dialog.close();active=null;render();preview.querySelector('.local').style.display='block';preview.querySelector('.local input').focus();return}
+ if(key==='search'){preview.querySelector('.local').style.display='block';preview.querySelector('.local input').focus();return}
+ if(key==='more'){
+   dialog.dataset.context=b.closest('.reader')?'thread':'list'
+   return show('Więcej akcji',active!==null||selected.size?'<button data-action="archive">Archiwizuj</button><button data-action="trash">Przenieś do kosza</button>':folderButtons())
+ }
+ if(key==='attachment')return show('Materiały projektu.pdf','<p>Przykładowy załącznik · 248 KB</p>')
+ if(['compose','reply','forward'].includes(key))return show({compose:'Nowa wiadomość',reply:'Odpowiedz',forward:'Przekaż dalej'}[key],'<textarea aria-label="Treść wiadomości" placeholder="Treść wiadomości"></textarea>')
+})
+dialog.addEventListener('close',()=>{delete dialog.dataset.context})
+render()
+</script>
+</body>
+</html>

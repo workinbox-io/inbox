@@ -266,7 +266,7 @@ export function ComposeFrame({
   open: boolean
   openKey?: React.Key
   closeLabel?: string
-  /** Keep the calendar usable behind its availability picker on phones. */
+  /** Keep the calendar usable behind its availability picker: docked on phones, only as tall as its content elsewhere. */
   dockedOnMobile?: boolean
   onClose: () => void
   children: React.ReactNode
@@ -310,7 +310,7 @@ export function ComposeFrame({
               "bg-background fixed z-50 flex flex-col overflow-hidden border-x border-t shadow-2xl motion-safe:data-[state=open]:animate-in motion-safe:data-[state=open]:fade-in motion-safe:data-[state=open]:slide-in-from-bottom-4 motion-safe:data-[state=open]:duration-200 motion-safe:data-[state=closed]:animate-out motion-safe:data-[state=closed]:fade-out-0 motion-safe:data-[state=closed]:slide-out-to-bottom-4 motion-safe:data-[state=closed]:duration-150",
               dockedOnMobile ? "max-md:inset-x-2 max-md:bottom-0 max-md:max-h-[55svh] max-md:rounded-t-2xl" : "max-md:inset-0",
               size === "max" ? "md:inset-6 md:rounded-2xl" : "md:right-6 md:bottom-0 md:w-[600px] md:rounded-t-2xl",
-              size === "min" ? "h-12" : size === "normal" ? "md:h-[min(640px,85svh)]" : "",
+              size === "min" ? "h-12" : size === "normal" ? (dockedOnMobile ? "md:max-h-[min(640px,85svh)]" : "md:h-[min(640px,85svh)]") : "",
             )}
           >
             <div className={cn("bg-muted/40 flex h-12 shrink-0 items-center gap-2 px-3", size !== "min" && "border-b")}>

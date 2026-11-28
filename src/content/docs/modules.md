@@ -6,7 +6,7 @@ order: 5
 updated: 2026-11-16
 ---
 
-Work Inbox is a set of apps (Mail, Chat, Notes, Calendar, Drive, Contacts and Collections) that share the same people,
+Work Inbox is a set of apps (Mail, Chat, Notes, Calendar, Drive, Contacts, CRM and Collections) that share the same people,
 sign-in, search, @mentions and AI apps. You can shape it three ways, from no code to code.
 
 ## Turn apps on or off
@@ -15,6 +15,21 @@ Owners and admins choose the apps in **Admin console → Apps**. Mail is always 
 from the app rail, the sidebar and ⌘K, its pages and API answer 404, its tools leave the [MCP server](/docs/mcp), and
 links to it (public file and note links, the calendar feed, @mentions) stop working. Its data is kept: turn it back on
 and everything is where it was. AI apps can do the same with `workspace_apps_list` and `workspace_app_set`.
+
+## CRM
+
+**CRM** keeps track of the people you look after and of your sales. **Clients**: add a person (they join the address
+book), ask for documents from a checklist (files go to the client's folder on Drive, each one ticked when it arrives),
+note dates on their card (a contract's end, a fixed rate ending, a birthday) and say how often to get back in touch.
+Work Inbox reminds the client's owner when it's time: no contact for N days (counted from mail either way, notes and
+calls), a date coming up, documents still missing. Reminders come in the bell and on the phone, by e-mail, as a chat
+message from Work Inbox or as a post in a team channel, as owners and admins choose in **Reminders**. Deals are a sales pipeline built on the rest of the suite: deals move across stages on a board (each column shows its
+total and the total weighted by the stage's chance), companies are found from the people's e-mail domains, and a deal's
+timeline shows mail with its people and meetings with them, read live from the mailboxes you may open. Add a deal from
+a mail's sender panel, log calls and notes, set tasks with reminders, get told when a deal goes stale or the client
+stops writing, and see the funnel, forecast, win rate and time per stage in **Reports**. Automations (deal added,
+moved, won or lost → e-mail, chat post or task), public lead forms for your website, CSV import (Pipedrive, HubSpot or
+a spreadsheet) and an AI summary of a deal. AI apps use `crm_deals_search`, `crm_deal_get`, `crm_deal_create` and more.
 
 ## Build your own lists (no code)
 

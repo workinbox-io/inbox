@@ -94,8 +94,8 @@ export function Toolbar({
   const manageAll = selected.length > 0 && selected.every((i) => i.manage)
   const allStarred = selected.length > 0 && selected.every((i) => i.starred)
   return (
-    <div className="grid shrink-0 gap-2 border-b px-4 pt-3 pb-2">
-      <div className="flex min-h-8 items-center gap-2">
+    <div className="workspace-list-gap grid shrink-0 border-b px-3">
+      <div className="flex min-h-12 items-center gap-2">
         {selected.length ? (
           <div className="flex min-w-0 flex-1 items-center gap-1" role="toolbar" aria-label={t("Selection")}>
             <Button variant="ghost" size="icon-sm" onClick={onClearSelection} aria-label={t("Clear selection")} title={t("Clear selection")}>

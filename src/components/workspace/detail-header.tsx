@@ -1,17 +1,23 @@
 /** The bar above an open item (a thread, a note): back on phones, then the item's actions as icon buttons. */
 import * as React from "react"
-import { ArrowLeft } from "lucide-react"
+import { ArrowLeft, X } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { Kbd } from "./ui"
 
-export function DetailHeader({ onBack, backLabel = "Back to the list", children }: { onBack: () => void; backLabel?: string; children: React.ReactNode }) {
+export function DetailHeader({ onBack, backLabel = "Back to the list", closeLabel, heading, children }: { onBack: () => void; backLabel?: string; closeLabel?: string; heading?: React.ReactNode; children?: React.ReactNode }) {
   return (
-    <header className="flex min-h-12 items-center gap-1 border-b px-2 py-2 md:px-3">
-      <Button variant="ghost" size="icon-sm" className="md:hidden" aria-label={backLabel} onClick={onBack}>
+    <header className="@container workspace-toolbar flex gap-1 border-b py-1.5">
+      <Button variant="ghost" size="icon-sm" className="shrink-0 md:hidden" aria-label={backLabel} onClick={onBack}>
         <ArrowLeft />
       </Button>
+      {heading ? <div className="min-w-0 flex-1">{heading}</div> : null}
       {children}
+      {closeLabel ? (
+        <Button variant="ghost" size="icon-sm" className="ml-auto hidden shrink-0 md:inline-flex" aria-label={closeLabel} title={closeLabel} onClick={onBack}>
+          <X />
+        </Button>
+      ) : null}
     </header>
   )
 }

@@ -30,7 +30,7 @@ import { siteConfig } from "@/config/site"
 import { NavUser } from "./nav-user"
 import { t } from "@/lib/i18n/panel"
 import { badgeText } from "@/lib/mail/unread-badge"
-import { usePaletteGroups } from "@/components/workspace/app-commands"
+import { PALETTE_LOOK, usePaletteGroups } from "@/components/workspace/app-commands"
 import { NavigationIndicator } from "@/components/workspace/navigation-indicator"
 
 export interface ShellNavItem {
@@ -78,12 +78,12 @@ export function SearchButton() {
     <Button
       variant="outline"
       size="sm"
-      className="text-muted-foreground w-9 justify-start gap-2 px-0 max-sm:justify-center sm:w-56 sm:px-3"
+      className="w-9 md:w-44 md:justify-start lg:w-56"
       onClick={() => window.dispatchEvent(new Event(SEARCH_EVENT))}
     >
       <Search />
-      <span className="max-sm:sr-only">{t("Search…")}</span>
-      <kbd className="bg-muted ml-auto rounded px-1.5 font-mono text-[10px] max-sm:hidden">⌘K</kbd>
+      <span className="max-md:sr-only">{t("Search…")}</span>
+      <kbd className="bg-muted text-muted-foreground ml-auto hidden rounded px-1.5 font-mono text-xs md:block">⌘K</kbd>
     </Button>
   )
 }
@@ -213,7 +213,7 @@ export function AppShell({ pathname, nav, badges = {}, user, sidebarOpen = true,
           onSelect={() => setPaletteOpen(false)}
           open={paletteOpen}
           onOpenChange={setPaletteOpen}
-          size="wide" placeholder={palette.placeholder ?? t("Search everything…")}
+          size="wide" className={PALETTE_LOOK} placeholder={palette.placeholder ?? t("Search everything…")}
         />
       </SidebarProvider>
     </TooltipProvider>

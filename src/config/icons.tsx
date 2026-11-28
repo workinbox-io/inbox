@@ -14,6 +14,7 @@ export {
   ArrowUpDownIcon,
   ArrowUpIcon,
   CalendarClockIcon,
+  CalendarIcon,
   CheckIcon,
   ChevronDownIcon,
   ChevronLeftIcon,

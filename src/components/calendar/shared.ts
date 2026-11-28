@@ -91,6 +91,9 @@ export function atMinute(dayStart: number, minutes: number, tz: string) {
   return fromWallTime({ ...w, hour: Math.floor(minutes / 60), minute: minutes % 60, second: 0 }, tz)
 }
 
+export const MONTH_BUFFER_WEEKS = 6
+export const MONTH_WINDOW_WEEKS = 18
+
 /** The days shown and the range to load for a view around `date`. */
 export function rangeOf(date: number, view: ViewMode, tz: string, weekStart: number) {
   if (view === "year") {
@@ -98,8 +101,8 @@ export function rangeOf(date: number, view: ViewMode, tz: string, weekStart: num
     const from = fromWallTime({ ...w, month: 1 }, tz)
     return { days: [], from, to: fromWallTime({ ...w, year: w.year + 1, month: 1 }, tz) }
   }
-  const first = view === "day" ? startOfDay(date, tz) : view === "week" ? startOfWeek(date, tz, weekStart) : startOfWeek(startOfMonth(date, tz), tz, weekStart)
-  const count = view === "day" ? 1 : view === "week" ? 7 : 42
+  const first = view === "day" ? startOfDay(date, tz) : view === "week" ? startOfWeek(date, tz, weekStart) : addDays(startOfWeek(startOfMonth(date, tz), tz, weekStart), -7 * MONTH_BUFFER_WEEKS, tz)
+  const count = view === "day" ? 1 : view === "week" ? 7 : 7 * MONTH_WINDOW_WEEKS
   const days = Array.from({ length: count }, (_, i) => addDays(first, i, tz))
   return { days, from: first, to: addDays(first, count, tz) }
 }

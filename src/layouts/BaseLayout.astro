@@ -17,9 +17,11 @@ interface Props {
   lang?: SiteLocale;
   /** Marketing pages translate on the server (lib/i18n/site.ts): no dashboard dictionary for the browser. */
   words?: boolean;
+  /** Marketing pages are light only (navy.css): the OS or a stored dark theme never applies. */
+  lightOnly?: boolean;
 }
 
-const { title, description: fullDescription = siteConfig.description, jsonLd, noindex = false, lang = "en", words = true } = Astro.props;
+const { title, description: fullDescription = siteConfig.description, jsonLd, noindex = false, lang = "en", words = true, lightOnly = false } = Astro.props;
 // The dashboard's words in the user's language (lib/i18n/panel.ts), before any island runs.
 const panelWords = words && lang !== "en" ? `/i18n/${lang}.js?v=${dictionaryVersion(lang)}` : null;
 // Search results cut descriptions near 155 characters: end on a sentence, else a word, so the cut is ours.
@@ -39,7 +41,7 @@ import { pagePath } from "@/lib/page-path";
 ---
 
 <!doctype html>
-<html lang={lang} dir={localeDir(lang)}>
+<html lang={lang} dir={localeDir(lang)} data-light-only={lightOnly || undefined}>
   <head>
     <meta charset="utf-8" />
     <script is:inline>
@@ -117,7 +119,7 @@ import { pagePath } from "@/lib/page-path";
           const t = stored();
           const mode = t === "light" || t === "dark" ? t : "system";
           root.dataset.themeMode = mode;
-          root.classList.toggle("dark", mode === "dark" || (mode === "system" && mq.matches));
+          root.classList.toggle("dark", !("lightOnly" in root.dataset) && (mode === "dark" || (mode === "system" && mq.matches)));
         };
         window.setThemeMode = (mode) => {
           try {

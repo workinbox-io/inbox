@@ -3,11 +3,12 @@ import { z } from "zod";
 import { OPTIONAL_MODULES } from "@/config/modules";
 import { listModules, setModule } from "@/lib/server/modules";
 import { defineTool, type McpModule, type Tools } from "./define";
+import { mailAdminTools } from "./mail-admin";
 
 export const workspaceTools: Tools = {
   workspace_apps_list: defineTool({
     title: "List workspace apps",
-    description: "The organization's optional apps (chat, calendar, notes, contacts, drive, collections) and whether each is on. Mail is always on. A turned-off app's tools are not available.",
+    description: "The organization's optional apps (chat, calendar, notes, contacts, drive, collections, knowledge) and whether each is on. Mail is always on. A turned-off app's tools are not available.",
     async run(_input, ctx) {
       return { apps: await listModules(ctx.orgId) };
     },
@@ -28,6 +29,6 @@ export const workspaceTools: Tools = {
 
 export const workspaceModule: McpModule = {
   name: "workspace",
-  instructions: "Workspace: owners and admins can turn the optional apps on or off; call workspace_apps_list first.",
-  tools: workspaceTools,
+  instructions: "Workspace: owners and admins can turn the optional apps on or off; call workspace_apps_list first. They also set up mail like Admin console → Mail and People: add a domain and its DNS records (mail_domain_add, mail_domain_connect_cloudflare, mail_domain_check), create shared mailboxes, set the catch-all and grant or revoke mailbox access; call mail_domains_list first.",
+  tools: { ...workspaceTools, ...mailAdminTools },
 };

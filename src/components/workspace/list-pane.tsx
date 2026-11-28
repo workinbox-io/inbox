@@ -22,8 +22,8 @@ export function ListPane({ children, label }: { children: React.ReactNode; label
 /** Title, subtitle and (on phones, where there is no rail) actions; then whatever goes below (search). */
 export function ListHeader({ title, subtitle, loading, actions, children }: { title: React.ReactNode; subtitle?: React.ReactNode; loading?: boolean; actions?: React.ReactNode; children?: React.ReactNode }) {
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)] gap-2.5 p-3">
-      <div className="flex h-8 items-center gap-2 px-1">
+    <div className="grid grid-cols-[minmax(0,1fr)] workspace-list-gap gap-2 px-3">
+      <div className="flex min-h-12 items-center gap-2">
         <h2 className="min-w-0 truncate text-lg font-semibold tracking-tight">{title}</h2>
         {subtitle ? <span className="text-muted-foreground truncate text-[13px]">{subtitle}</span> : null}
         {loading ? <Loader2 className="text-muted-foreground size-3.5 shrink-0 animate-spin" /> : null}
@@ -73,7 +73,7 @@ export const ListSearch = React.forwardRef<HTMLInputElement, { value: string; on
 })
 
 export function ListBody({ children, dimmed }: { children: React.ReactNode; dimmed?: boolean }) {
-  return <ul className={cn("min-h-0 flex-1 overflow-x-hidden overflow-y-auto py-1 transition-opacity", dimmed && "opacity-60")}>{children}</ul>
+  return <ul className={cn("min-h-0 flex-1 overflow-x-hidden overflow-y-auto pb-1 transition-opacity", dimmed && "opacity-60")}>{children}</ul>
 }
 
 export function ListRow({

@@ -14,26 +14,32 @@ export const prerender = true;
   benefits={["Live cursors, checklists, tables and images.", "A meeting note starts from any calendar event.", "Mention colleagues and get notified; Claude can read them."]}
   url="workinbox.io/app/notes"
   alt="A shared note with decisions, a checklist and open questions, and the formatting toolbar"
+  highlights={[
+    { label: "Live", title: "Write it together and see who's where", text: "Everyone in a note gets a named cursor. You see what a colleague is selecting and typing as it happens, so two people don't rewrite the same line.", points: ["Faces of who's in the note, cursors and selections", "Changes saved as you type, no Save button", "Read-only for people with view access"], visual: "notes-cursors" },
+    { label: "From the calendar", title: "Meeting notes start from the event", text: "One click on a calendar event makes a shared note for the people in it. The note links back to the event, and the event to the note.", points: ["Shared with the attendees from your team, nobody to add by hand", "Whoever joins later gets access when they open it", "Decisions and to-dos in one place after the call"], visual: "notes-meeting" },
+    { label: "@ anything", title: "Mention people, files, tasks and events", text: "Type @ to bring in a colleague, a Drive file, another note, a task or a meeting. Mentioned people get it in their notifications.", points: ["One picker across the workspace", "A chip opens the thing it points to", "Colleagues without access are asked to be let in"], visual: "mention-picker" },
+  ]}
   features={[
-    { title: "Live co-editing", text: "See who's in the note, their cursors and selections, as they type." },
     { title: "Checklists and lists", text: "To-dos you tick off, numbered and bulleted lists, headings and quotes." },
     { title: "Tables and code", text: "Tables, inline code, links, colours and alignment from the toolbar or the / menu." },
     { title: "Images", text: "Paste or drop images straight into a note." },
-    { title: "@mentions", text: "Mention a colleague in the text to bring them in." },
     { title: "Private, people or team", text: "Keep a note to yourself, share it to view or edit, or with the whole team." },
-    { title: "Folders and pins", text: "Sort notes into folders, pin the ones you open every day." },
-    { title: "Archive", text: "Archive what's done to keep the list short; restore it any time." },
+    { title: "Folders, pins and archive", text: "Sort notes into folders, pin the ones you open every day, archive what's done." },
     { title: "Claude and ChatGPT", text: "Search, read, create and update notes from your AI app.", href: "/docs/mcp" },
   ]}
-  compare={["notes", "price"]}
+  notYet="version history, comments in notes and import from other apps."
   together={[
-    { title: "Meeting notes from the calendar", text: "One click on an event makes a shared note for the people in it, linked both ways." },
+    { title: "Mentioned in chat and mail", text: "Drop a note into a conversation or an e-mail; people without access are asked to be let in." },
     { title: "Mail links to notes", text: "Point a customer thread to the note with the decisions instead of retyping them." },
     { title: "Same search", text: "Open a note or start a new one from anywhere in the workspace." },
   ]}
   faq={[
     { question: "Is it a Notion alternative?", answer: "For shared team notes, yes: live editing, checklists, tables, images, mentions and sharing. There are no databases or public pages." },
     { question: "Who can see a note?", answer: "Whoever you share it with. A private note is yours alone, admins included; a team note is visible to everyone in the organization." },
+    { question: "Is there version history?", answer: "Not yet. Archived notes can be restored, but an older version of a note can't be brought back yet." },
+    { question: "Can I import notes from Notion or Markdown files?", answer: "Not from the app yet. The API and the AI apps create notes from Markdown, so a script or Claude can bring them over." },
+    { question: "Can I share a note with someone outside the team?", answer: "When you mention a note in an e-mail to someone without access, you can send a read-only link with it, live or as a copy of today's text." },
+    { question: "Does it work on my phone?", answer: "Yes, in the browser, and the web app installs to your home screen. Notes need a connection; there's no offline mode yet." },
     { question: "Can I export notes?", answer: "Yes. The API and the AI apps read every note as Markdown." },
   ]}
 />

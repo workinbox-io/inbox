@@ -33,4 +33,8 @@ export default {
   "Sidebar": "Panel boczny",
   "Displays the mobile sidebar.": "Wyświetla panel boczny na telefonie.",
   "Dismiss notification": "Zamknij powiadomienie",
+  "Next Monday": "Najbliższy poniedziałek",
+  "In a week": "Za tydzień",
+  "In two weeks": "Za dwa tygodnie",
+  "Pick a date": "Wybierz datę",
 } satisfies Record<string, string>;

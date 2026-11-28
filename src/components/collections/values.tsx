@@ -10,10 +10,11 @@ import { AtSign, CalendarDays, Check, CircleDot, ExternalLink, Hash, Link2, Load
 import { toast } from "@yusufceng1z/ding-react"
 import { UserAvatar } from "@/components/app/user-avatar"
 import { Checkbox } from "@/components/ui/checkbox"
+import { DatePicker } from "@/components/ui/date-time-picker"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { uploadWithProgress } from "@/components/uploads/attachments"
-import { tint, WORKSPACE_COLORS } from "@/components/workspace/ui"
+import { GHOST_FIELD, tint, WORKSPACE_COLORS } from "@/components/workspace/ui"
 import { api } from "@/lib/api-client"
 import { fieldStyle, priorityLevel, statusKind, valueText, type CollectionField, type FieldType, type FieldValue, type StatusKind } from "@/lib/collections/fields"
 import { appLocale, t } from "@/lib/i18n/panel"
@@ -202,7 +203,7 @@ export function ValueView({ field, value, people }: { field: CollectionField; va
 }
 
 const NONE = "__none__"
-const ghost = "bg-transparent dark:bg-transparent hover:bg-foreground/[0.04] focus-visible:bg-background data-[state=open]:bg-foreground/[0.04] h-8 w-full rounded-md border border-transparent px-2 text-[13px] shadow-none outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/30 disabled:cursor-default disabled:opacity-100"
+const ghost = GHOST_FIELD
 
 /**
  * One field's editor in the record panel. Choices, people and checkboxes call `onCommit` at once; typed values on blur
@@ -285,7 +286,14 @@ export function PropertyEditor({ field, value, people, readOnly, onCommit, id }:
     )
   }
 
-  const type = ({ number: "number", date: "date", url: "url", email: "email", text: "text" } as Record<string, string>)[field.type] ?? "text"
+  if (field.type === "date" && !readOnly)
+    return (
+      <DatePicker value={empty ? undefined : String(value)} onChange={onCommit} clearable>
+        <button type="button" id={id} className={cn(ghost, "flex items-center text-left")}>{empty ? placeholder : <ValueView field={field} value={value} people={people} />}</button>
+      </DatePicker>
+    )
+
+  const type = ({ number: "number", url: "url", email: "email", text: "text" } as Record<string, string>)[field.type] ?? "text"
   const commit = () => {
     const next = draft.trim()
     if (next === (value == null ? "" : valueText(value))) return
@@ -306,12 +314,13 @@ export function PropertyEditor({ field, value, people, readOnly, onCommit, id }:
       value={draft}
       placeholder={t("Empty")}
       onChange={(e) => setDraft(e.target.value)}
+      onWheel={field.type === "number" ? (e) => e.currentTarget.blur() : undefined}
       onBlur={commit}
       onKeyDown={(e) => {
         if (e.key === "Enter") (e.preventDefault(), e.currentTarget.blur())
         if (e.key === "Escape") (e.stopPropagation(), setDraft(value == null ? "" : valueText(value)), requestAnimationFrame(() => e.currentTarget?.blur()))
       }}
-      className={cn(ghost, "placeholder:text-muted-foreground/70 bg-transparent", field.type === "number" && "tabular-nums")}
+      className={cn(ghost, "placeholder:text-muted-foreground/70 bg-transparent", field.type === "number" && "no-spinner tabular-nums")}
     />
   )
 }

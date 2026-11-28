@@ -159,11 +159,12 @@ export function CalendarRail({
           // Today: red text, a red circle when it's also the picked day (shared.ts, like the grid's headers).
           classNames={{
             root: "w-full",
+            outside: "[&_button]:text-muted-foreground/60",
             today: "[&_button]:font-semibold [&_button]:text-calendar-today [&_button[data-selected-single=true]]:bg-calendar-today [&_button[data-selected-single=true]]:text-calendar-today-foreground",
           }}
           // Only the day buttons are fixed-size: react-day-picker puts data-day on the cells too, which must stretch so the
           // week band runs unbroken.
-          className="-mx-2 p-0 [--cell-size:--spacing(7)] [&_button[data-day]]:mx-auto [&_button[data-day]]:w-(--cell-size) [&_[role=gridcell]]:aspect-auto [&_[role=gridcell]]:h-(--cell-size)"
+          className="-mx-2 bg-transparent p-0 [--cell-size:--spacing(7)] [&_button[data-day]]:mx-auto [&_button[data-day]]:w-(--cell-size) [&_[role=gridcell]]:aspect-auto [&_[role=gridcell]]:h-(--cell-size)"
         />
         <RailSection
           title={t("Calendars")}

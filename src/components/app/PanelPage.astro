@@ -3,12 +3,15 @@
 import BaseLayout from "@/layouts/BaseLayout.astro";
 import PanelRouter from "@/components/app/panel-router";
 import { AppLoading } from "@/components/app/app-loading";
+import { AppSkeleton, hasSkeleton } from "@/components/app/app-skeleton";
 import type { AppPage } from "@/lib/server/app-page";
 
 const { initial } = Astro.props as { initial: AppPage };
 ---
 <BaseLayout title={initial.title} lang={Astro.locals.locale} noindex>
   <PanelRouter client:only="react" initial={initial}>
-    <div slot="fallback"><AppLoading className="min-h-svh" /></div>
+    <div slot="fallback">{hasSkeleton(initial.screen)
+      ? <AppSkeleton screen={initial.screen} pathname={Astro.url.pathname} disabled={initial.context.disabled} />
+      : <AppLoading className="min-h-svh" />}</div>
   </PanelRouter>
 </BaseLayout>

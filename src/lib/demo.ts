@@ -15,5 +15,25 @@ const BLOCKED = [
   /^\/api\/app\/drive\/items\/[^/]+\/links?(\/|$)/,
   /^\/api\/app\/mentions\/share$/,
   /^\/api\/app\/calendar\/(feed|import)(\/|$)/,
+  // Uploads run paid AI calls; questions are answered from the story instead (lib/server/demo/knowledge.ts).
+  /^\/api\/app\/knowledge(?!\/ask$)(\/|$)/,
+  // Lead forms are public pages; the deal summary is a paid AI call.
+  /^\/api\/app\/crm\/(forms|import)(\/|$)/,
+  /^\/api\/app\/crm\/deals\/[^/]+\/summary$/,
 ];
 export const demoBlocked = (method: string, path: string) => method !== "GET" && method !== "HEAD" && BLOCKED.some((r) => r.test(path));
+
+/** Words a question is matched by: 4+ letters, accents dropped, cut to 5 letters so "holiday" meets "holidays". */
+const stems = (s: string) => new Set(s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/ł/g, "l").split(/[^a-z0-9]+/).filter((w) => w.length >= 4).map((w) => w.slice(0, 5)));
+
+/** The demo's stand-in for the knowledge base's model: the story's question sharing the most words (at least 2) with the asked one. */
+export function matchQuestion<T extends { question: string }>(asked: string, list: T[]): T | null {
+  const words = stems(asked);
+  let best: T | null = null;
+  let score = 1;
+  for (const q of list) {
+    const n = [...stems(q.question)].filter((w) => words.has(w)).length;
+    if (n > score) [best, score] = [q, n];
+  }
+  return best;
+}

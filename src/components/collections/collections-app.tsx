@@ -6,7 +6,7 @@
  * not everything is loaded), the open record in a panel beside it (record-panel.tsx), Peek on Space (peek.tsx), and
  * for owners and admins the collection dialog (template, name, fields, cycles, triage, SLA, templates, repeats).
  * Linear-like work on records: one action list (record-actions.tsx) behind right-click, "…", the selection bar and ⌘K;
- * S / A / L / P open the field picker (status, assignee, labels, priority) for the selection, the focused or hovered
+ * S / A / L / P / D open the field picker (status, assignee, labels, priority, due date) for the selection, the focused or hovered
  * card or the open record; ⌫ moves to the trash; ⌘Z undoes the last change; ⌘⇧C / ⌘. / ⌘⇧. copy the link, ID and git
  * branch; ⌘A selects all; C adds a record. Switching collections reloads the page's data (lib/server/app-page.ts).
  */
@@ -19,7 +19,7 @@ import { UserAvatar } from "@/components/app/user-avatar"
 import { ShareDialog } from "@/components/workspace/share-dialog"
 import { AutomationsDialog } from "./automations-dialog"
 import { RecordPanel, type PanelRecord } from "./record-panel"
-import { FIELD_ICON, forgetRecordRefs, type Person } from "./values"
+import { Chip, FIELD_ICON, forgetRecordRefs, type Person } from "./values"
 import { Board, type BoardHandle, type BoardMove } from "./board"
 import { RecordCalendar } from "./calendar-view"
 import { CollectionSettingsSection } from "./collection-settings"
@@ -58,6 +58,7 @@ import { api } from "@/lib/api-client"
 import { csvToRows, inferFields, IMPORT_CHUNK, IMPORT_MAX_BYTES, IMPORT_MAX_ROWS } from "@/lib/collections/csv"
 import { parseCsv } from "@/lib/csv"
 import { COLLECTION_TEMPLATES, defaultValues, FIELD_STYLES, FIELD_TYPES, fieldStyle, hasDefault, isClosed, priorityFieldOf, statusFieldOf, TEMPLATE_IDS, type CollectionField, type FieldStyle, type FieldType, type FieldValue, type TemplateId } from "@/lib/collections/fields"
+import { isDueField } from "@/lib/collections/board"
 import { formatId } from "@/lib/collections/ids"
 import { cycleDaysLeft, cycleOf, cycleRange, today, type RecordTemplate } from "@/lib/collections/settings"
 import { compareRecords, dateFields, groupFields, matchesView, type Layout } from "@/lib/collections/view-config"
@@ -518,6 +519,8 @@ export function CollectionsApp(props: CollectionsAppProps) {
       ]
     const own = recordActions({
       targets, fields: current?.fields ?? [], people, canEdit, idOf, onOpen: setOpen, onPeek: setPeek, onPatch: patchMany, onToggleLabel: toggleLabel, onDelete: (x) => trash(x),
+      // After the menu has closed and given focus back, or the picker would close at once.
+      onPickDate: (x, f) => void setTimeout(() => openPicker(f, x)),
       cycles: cycleOptions, onCycle: setCycle,
       onParent: (x) => setParentFor({ record: x, rect: document.querySelector(`[data-card-id="${CSS.escape(x.id)}"]`)?.getBoundingClientRect() ?? new DOMRect(innerWidth / 2 - 160, innerHeight / 3, 0, 0) }),
       onRepeat: setRepeatFor,
@@ -526,7 +529,7 @@ export function CollectionsApp(props: CollectionsAppProps) {
     return scope === "triage" ? [{ label: t("Accept"), icon: Inbox, onSelect: () => void accept(targets) }, { separator: true as const }, ...own] : own
   }
 
-  /** What S / A / L / P / ⌫ act on: the selection, else the focused or hovered card, else the open record. */
+  /** What S / A / L / P / D / ⌫ act on: the selection, else the focused or hovered card, else the open record. */
   function shortcutTargets(): CollectionRecord[] {
     if (selection.size) return shown.filter((r) => selection.has(r.id))
     const el = (document.activeElement?.closest("[data-card-id]") ?? document.querySelector("[data-card-id]:hover")) as HTMLElement | null
@@ -550,9 +553,12 @@ export function CollectionsApp(props: CollectionsAppProps) {
     const values = new Set(targets.map((r) => JSON.stringify(r.values[field.id])))
     setPicker({ field, anchor: rect, count: targets.length, current: values.size === 1 ? targets[0]!.values[field.id] : undefined, onPick: (v) => patchMany(targets, { [field.id]: v }) })
   }
+  /** A card's or row's date clicked: the day chooser at it. */
+  const pickDate = (r: CollectionRecord, fieldId: string, anchor: DOMRect) => openPicker(current?.fields.find((f) => f.id === fieldId), [r], anchor)
   const statusField = current ? statusFieldOf(current.fields) ?? current.fields.find((f) => f.id === config.group) : undefined
   const personField = current?.fields.find((f) => f.type === "person")
   const priorityField = current ? priorityFieldOf(current.fields) : undefined
+  const dueField = current ? current.fields.find(isDueField) ?? dateFields(current.fields)[0] : undefined
   const labelField = current?.fields.find((f) => f.type === "multiselect") ?? current?.fields.find((f) => f.type === "select" && f.id !== statusField?.id && f.id !== priorityField?.id)
   const ordered = () => [...shown].sort(compareRecords(config.order, config.dir, current?.fields ?? [], people, { order: config.then, dir: config.thenDir }))
 
@@ -603,7 +609,7 @@ export function CollectionsApp(props: CollectionsAppProps) {
         e.preventDefault()
         return board ? boardRef.current?.compose() : newRecord()
       }
-      const field = e.key === "s" ? statusField : e.key === "a" ? personField : e.key === "l" ? labelField : e.key === "p" ? priorityField : undefined
+      const field = e.key === "s" ? statusField : e.key === "a" ? personField : e.key === "l" ? labelField : e.key === "p" ? priorityField : e.key === "d" ? dueField : undefined
       if (field) return void (e.preventDefault(), openPicker(field, shortcutTargets()))
       if (e.key === "Backspace" || e.key === "Delete") {
         const targets = shortcutTargets()
@@ -772,7 +778,7 @@ export function CollectionsApp(props: CollectionsAppProps) {
   const cycleDone = cycleNumber && current ? shown.filter((r) => isClosed(current.fields, r.values)).length : 0
   const header = current ? (
     <div className="shrink-0 border-b">
-      <div className="flex min-h-14 flex-wrap items-center gap-2 px-4 pt-3 pb-1">
+      <div className="workspace-toolbar flex flex-wrap gap-2 py-1.5">
         {!desktop && collections.length > 1 ? (
           <Select value={current.id} onValueChange={(id) => navigatePanel(`/app/collections/${id}`)}>
             <SelectTrigger size="sm" className="max-w-56 font-semibold"><SelectValue /></SelectTrigger>
@@ -907,9 +913,9 @@ export function CollectionsApp(props: CollectionsAppProps) {
     body = <EmptyState variant="plain" icon={<Database />} title={cycleNumber ? t("Nothing planned in this cycle") : t("No records yet")} description={cycleNumber ? t("Move records here with the Cycle field or their … menu.") : canEdit ? t("Add the first one, or import a CSV from the … menu.") : undefined} action={canEdit && !cycleNumber ? <Button onClick={() => newRecord()}><Plus /> {t("New record")}</Button> : undefined} />
   } else if (board) {
     body = <Board ref={boardRef} config={config} collection={current} records={shown} index={index} people={people} openId={openId} idOf={idOf} selection={selection} onSelection={setSelection}
-      actions={actionsFor} onOpen={setOpen} onConfig={setConfig} onMove={canEdit ? moveCards : undefined} onCreate={canEdit ? quickCreate : undefined} />
+      actions={actionsFor} onOpen={setOpen} onConfig={setConfig} onDate={canEdit ? pickDate : undefined} onMove={canEdit ? moveCards : undefined} onCreate={canEdit ? quickCreate : undefined} />
   } else if (layout === "timeline" && config.start) {
-    body = <RecordTimeline collection={current} records={shown} config={config} people={people} openId={openId} idOf={idOf} onOpen={setOpen} actions={actionsFor} onPatch={canEdit ? (r, v) => void quickPatch(r, v) : undefined} />
+    body = <RecordTimeline collection={current} records={shown} config={config} people={people} openId={openId} idOf={idOf} onOpen={setOpen} actions={actionsFor} onConfig={setConfig} onPatch={canEdit ? (r, v) => void quickPatch(r, v) : undefined} />
   } else if (layout === "calendar" && config.start) {
     body = <RecordCalendar collection={current} records={shown} config={config} people={people} openId={openId} idOf={idOf} onOpen={setOpen} actions={actionsFor} onPatch={canEdit ? (r, v) => void quickPatch(r, v) : undefined} onNew={canEdit ? (v) => newRecord(v) : undefined} />
   } else if (layout === "table") {
@@ -917,7 +923,7 @@ export function CollectionsApp(props: CollectionsAppProps) {
       onSort={(order, dir) => setConfig({ order, dir })} onOpen={setOpen} onNew={canEdit ? () => newRecord() : undefined} onPatch={canEdit ? (r, v) => void quickPatch(r, v) : undefined} />
   } else {
     body = <RecordList collection={current} records={shown} index={index} config={config} people={people} openId={openId} idOf={idOf} selection={selection} onSelection={setSelection}
-      actions={actionsFor} onOpen={setOpen} onConfig={setConfig} onCreate={canEdit ? quickCreate : undefined} />
+      actions={actionsFor} onOpen={setOpen} onConfig={setConfig} onDate={canEdit ? pickDate : undefined} onCreate={canEdit ? quickCreate : undefined} />
   }
 
   const openRecord = open && !("new" in open) ? open : null
@@ -955,7 +961,7 @@ export function CollectionsApp(props: CollectionsAppProps) {
             {selected.length ? (
               <SelectionBar
                 count={selection.size}
-                fields={scope === "trash" ? [] : [...groupable, ...(current?.fields.filter((f) => f.type === "multiselect") ?? [])]}
+                fields={scope === "trash" ? [] : [...groupable, ...(current?.fields.filter((f) => f.type === "multiselect" || f.type === "date") ?? [])]}
                 canEdit={canEdit}
                 onField={(f, anchor) => openPicker(f, selected, anchor)}
                 onDelete={scope === "trash" ? undefined : () => void trash(selected)}
@@ -1025,9 +1031,50 @@ export function CollectionsApp(props: CollectionsAppProps) {
 /** "16 Nov". */
 const shortDay = (iso: string) => new Date(`${iso}T00:00:00`).toLocaleDateString(appLocale(), { day: "numeric", month: "short" })
 
-type DraftField = { key: string; id?: string; name: string; type: FieldType; options: string; style?: FieldStyle; target?: string; default?: FieldValue }
+type DraftField = { key: string; id?: string; name: string; type: FieldType; options: string[]; style?: FieldStyle; target?: string; default?: FieldValue }
 
-const choicesOf = (f: DraftField) => f.options.split(",").map((o) => o.trim()).filter(Boolean)
+const choicesOf = (f: DraftField) => f.options
+
+/**
+ * A field's choices or labels as coloured chips: type one and press Enter (a pasted list splits on new lines), ×
+ * or Backspace in the empty box removes. Commas are allowed in a choice.
+ */
+function ChoicesInput({ value, onChange, label, placeholder }: { value: string[]; onChange: (v: string[]) => void; label: string; placeholder: string }) {
+  const [text, setText] = React.useState("")
+  const add = (raw: string) => {
+    const fresh = raw.split(/\r?\n/).map((o) => o.trim().slice(0, 60)).filter((o) => o && !value.includes(o))
+    if (fresh.length) onChange([...value, ...new Set(fresh)].slice(0, 50))
+    setText("")
+  }
+  return (
+    <div className="border-input focus-within:border-ring focus-within:ring-ring/50 flex min-h-9 flex-wrap items-center gap-1 rounded-md border px-1.5 py-1 focus-within:ring-[3px]">
+      {value.map((o, i) => (
+        <Chip key={o} color={WORKSPACE_COLORS[i % WORKSPACE_COLORS.length]!} className="gap-1 pr-0.5">
+          {o}
+          <button type="button" aria-label={t("Remove {name}", { name: o })} onClick={() => onChange(value.filter((x) => x !== o))} className="grid size-4 place-items-center rounded opacity-70 hover:opacity-100"><X className="size-3" /></button>
+        </Chip>
+      ))}
+      <input
+        aria-label={label}
+        value={text}
+        placeholder={value.length ? undefined : placeholder}
+        onChange={(e) => setText(e.target.value)}
+        onPaste={(e) => {
+          const pasted = e.clipboardData.getData("text")
+          if (pasted.includes("\n")) (e.preventDefault(), add(pasted))
+        }}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") return void (e.preventDefault(), add(text))
+          if (e.key === "Backspace" && !text && value.length) onChange(value.slice(0, -1))
+        }}
+        onBlur={() => text.trim() && add(text)}
+        // Empty choices can't be saved: the browser's own "fill this in" while there are none.
+        required={!value.length}
+        className="placeholder:text-muted-foreground min-w-32 flex-1 bg-transparent px-1 text-sm outline-none"
+      />
+    </div>
+  )
+}
 
 /** A field's default in the collection dialog: a choice, "me", "today", yes, or typed text/number/link/e-mail. */
 function DefaultInput({ field, onChange }: { field: DraftField; onChange: (v: FieldValue | undefined) => void }) {
@@ -1065,7 +1112,7 @@ function CollectionDialog({ collection, collections, people, onClose, onDeleted 
     const { fields: guessed, skipped } = inferFields(table, people)
     setSheet({ table, file: file.name })
     setTemplate("csv")
-    setFields(guessed.map((f) => ({ key: crypto.randomUUID(), name: f.name, type: f.type, options: (f.options ?? []).join(", ") })))
+    setFields(guessed.map((f) => ({ key: crypto.randomUUID(), name: f.name, type: f.type, options: f.options ?? [] })))
     setName((n) => n || file.name.replace(/\.[^.]+$/, "").slice(0, 80))
     if (skipped.length) toast.error(t("Up to 30 fields: left out {columns}.", { columns: skipped.join(", ") }))
   }
@@ -1075,7 +1122,7 @@ function CollectionDialog({ collection, collections, people, onClose, onDeleted 
   const collectionIndex = collection ? collections.findIndex((c) => c.id === collection.id) : collections.length
   const [look, setLook] = React.useState({ icon: collection?.icon ?? "", color: collection?.color ?? "" })
   const [fields, setFields] = React.useState<DraftField[]>(() =>
-    (collection?.fields ?? []).map((f) => ({ key: f.id, id: f.id, name: f.name, type: f.type, options: (f.options ?? []).join(", "), style: f.type === "select" ? fieldStyle(f) : undefined, target: f.target, default: f.default })),
+    (collection?.fields ?? []).map((f) => ({ key: f.id, id: f.id, name: f.name, type: f.type, options: f.options ?? [], style: f.type === "select" ? fieldStyle(f) : undefined, target: f.target, default: f.default })),
   )
   const [settings, setSettings] = React.useState(collection?.settings ?? {})
   const [busy, setBusy] = React.useState(false)
@@ -1091,7 +1138,7 @@ function CollectionDialog({ collection, collections, people, onClose, onDeleted 
       ...look,
       fields: fields.map((f) => ({
         id: f.id, name: f.name, type: f.type,
-        options: f.type === "select" || f.type === "multiselect" ? f.options.split(",").map((o) => o.trim()).filter(Boolean) : undefined,
+        options: f.type === "select" || f.type === "multiselect" ? f.options : undefined,
         style: f.type === "select" ? f.style ?? "plain" : undefined,
         target: f.type === "relation" ? f.target : undefined,
         // A choice no longer among the choices, or a value left from another type, isn't sent.
@@ -1183,7 +1230,7 @@ function CollectionDialog({ collection, collections, people, onClose, onDeleted 
                   <Button type="button" variant="ghost" size="icon" aria-label={t("Remove {name}", { name: f.name || t("field") })} onClick={() => setFields((list) => list.filter((x) => x.key !== f.key))}><X /></Button>
                   {f.type === "select" || f.type === "multiselect" ? (
                     <div className={cn("grid gap-2 sm:col-span-3", f.type === "select" && "sm:grid-cols-[1fr_9rem]")}>
-                      <Input aria-label={f.type === "select" ? t("Choices") : t("Labels")} value={f.options} onChange={(e) => update(f.key, { options: e.target.value })} required placeholder={f.type === "select" ? t("Choices, separated by commas") : t("Labels, separated by commas")} />
+                      <ChoicesInput label={f.type === "select" ? t("Choices") : t("Labels")} value={f.options} onChange={(options) => update(f.key, { options })} placeholder={f.type === "select" ? t("Type a choice, then Enter") : t("Type a label, then Enter")} />
                       {f.type === "select" ? (
                         <Select value={f.style ?? "plain"} onValueChange={(style) => update(f.key, { style: style as FieldStyle })}>
                           <SelectTrigger aria-label={t("Shown as")} className="w-full"><SelectValue /></SelectTrigger>
@@ -1206,7 +1253,7 @@ function CollectionDialog({ collection, collections, people, onClose, onDeleted 
                   ) : null}
                 </div>
               ))}
-              <Button type="button" variant="outline" size="sm" className="justify-self-start" onClick={() => setFields((list) => [...list, { key: crypto.randomUUID(), name: "", type: "text", options: "" }])}>
+              <Button type="button" variant="outline" size="sm" className="justify-self-start" onClick={() => setFields((list) => [...list, { key: crypto.randomUUID(), name: "", type: "text", options: [] }])}>
                 <Plus /> {t("Add field")}
               </Button>
               {removed.length ? <p className="text-destructive text-xs">{t("Saving removes {fields} and their values from every record.", { fields: removed.map((f) => f.name).join(", ") })}</p> : null}

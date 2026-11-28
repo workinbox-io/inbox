@@ -4,13 +4,18 @@
 import Check from "@/components/navy/fundations/icons/Check.astro";
 import Minus from "@/components/navy/fundations/icons/Minus.astro";
 import { OURS, ROW_LABELS, type Cell, type Competitor, type RowKey } from "@/config/compare";
+import type { AppComparison } from "@/config/app-compare";
 import { siteConfig } from "@/config/site";
 import { siteLocale, tFor } from "@/lib/i18n/site";
+/** Either the suites from compare.ts (`competitors` + `rows`) or one app's own table (`table`, config/app-compare.ts). */
 interface Props {
-  competitors: Competitor[];
+  competitors?: Competitor[];
   rows?: RowKey[];
+  table?: AppComparison;
 }
-const { competitors, rows = Object.keys(ROW_LABELS) as RowKey[] } = Astro.props;
+const { competitors = [], rows = Object.keys(ROW_LABELS) as RowKey[], table } = Astro.props;
+const names = table ? table.competitors : competitors.map((c) => c.name);
+const body = table ? table.rows : rows.map((key) => ({ label: ROW_LABELS[key], cells: [OURS[key], ...competitors.map((c) => c.rows[key])] }));
 const t = tFor(siteLocale(Astro.url));
 const labels = { yes: t("Included"), partial: t("Partly"), no: t("Not available"), soon: t("Coming"), info: "" };
 ---
@@ -21,15 +26,15 @@ const labels = { yes: t("Included"), partial: t("Partly"), no: t("Not available"
       <tr>
         <th scope="col" class="w-1/4 px-5 pb-6 font-normal align-bottom"><span class="sr-only">{t("Feature")}</span></th>
         <th scope="col" class="pb-6 pl-2 pr-6 font-medium align-bottom text-foreground">{siteConfig.name}</th>
-        {competitors.map((c) => <th scope="col" class="pb-6 pl-2 pr-6 font-medium align-bottom text-foreground">{c.name}</th>)}
+        {names.map((name) => <th scope="col" class="pb-6 pl-2 pr-6 font-medium align-bottom text-foreground">{name}</th>)}
       </tr>
     </thead>
     <tbody>
       {
-        rows.map((key, index) => (
+        body.map((row, index) => (
           <tr class:list={["align-top", index % 2 === 0 && "bg-muted"]}>
-            <th scope="row" class="px-5 py-5 font-medium text-foreground">{t(ROW_LABELS[key])}</th>
-            {[OURS[key], ...competitors.map((c) => c.rows[key])].map((cell: Cell) => (
+            <th scope="row" class="px-5 py-5 font-medium text-foreground">{t(row.label)}</th>
+            {row.cells.map((cell: Cell) => (
               <td class="py-5 pl-2 pr-6">
                 <span class="flex gap-2">
                   {cell.status === "yes" ? <Check size="sm" class="shrink-0 text-primary" aria-hidden="true" /> : cell.status === "no" ? <Minus size="sm" class="shrink-0 text-faint-foreground" aria-hidden="true" /> : <span class="size-4 shrink-0" />}

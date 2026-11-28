@@ -171,7 +171,7 @@ export function ThreadList({
 
   return (
     <aside className="@container relative flex h-full min-h-0 flex-col">
-      <div className={cn("grid grid-cols-[minmax(0,1fr)] gap-2.5 p-3", !rail && "border-b")}>
+      <div className={cn("workspace-list-gap grid grid-cols-[minmax(0,1fr)] gap-2 px-3", !rail && "border-b pt-3")}>
         {rail ? null : (
           // Phones: folders and mailboxes live in the menu (FolderRail in a sheet), like Gmail's app.
           <div className="flex items-center gap-1.5">
@@ -182,13 +182,13 @@ export function ThreadList({
             {account}
           </div>
         )}
-        <div className="flex h-8 items-baseline gap-2 px-1">
+        <div className={cn("flex items-center gap-2", rail ? "min-h-12" : "h-8")}>
           <h2 className="text-lg font-semibold tracking-tight">{query ? t("Search") : folderLabel}</h2>
           <span className="text-muted-foreground min-w-0 truncate text-[13px]">
             {folder === "inbox" && !query && totalUnread ? t("{n} unread", { n: totalUnread }) + " · " : ""}
             {all ? t("All mailboxes") : mailbox}
           </span>
-          <span className="ml-auto flex items-center gap-2 self-center">
+          <span className="ml-auto flex shrink-0 items-center gap-2">
             {loading ? <Loader2 className="text-muted-foreground size-3.5 animate-spin" /> : null}
             {unreadSwitch}
           </span>
@@ -264,7 +264,7 @@ export function ThreadList({
           </p>
         ) : null}
       </div>
-      <ul className={cn("min-h-0 flex-1 overflow-x-hidden overflow-y-auto py-1", !rail && "pb-24")}>
+      <ul className={cn("min-h-0 flex-1 overflow-x-hidden overflow-y-auto pb-1", !rail && "pb-24")}>
         {threads.map((th) => {
           const checked = selection.has(th.id)
           const draft = drafts.has(th.id)

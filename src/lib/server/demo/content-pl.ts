@@ -3,6 +3,7 @@
  * test/demo.test.ts check it). Picked by /demo for visitors from the Polish site or with a Polish browser.
  */
 import type { FieldInput } from "@/lib/collections/fields";
+import type { KbCategory } from "@/lib/knowledge/rules";
 import type { DemoMail } from "./content";
 import { fileBodies } from "./files";
 
@@ -26,6 +27,11 @@ export const CONTRACT_FILE = "Podpisana umowa.pdf";
 export const CONTRACT_SUBJECT = "Umowa na kampanię wiosenną";
 export const SUPPORT_SUBJECT = "Pytanie o wspólne skrzynki";
 
+export const OUT_OF_OFFICE = {
+  subject: "Poza biurem: konferencja",
+  text: "Dzień dobry,\n\nprzez najbliższe dwa dni jestem na konferencji w Berlinie i czytam pocztę wieczorami. W pilnych sprawach projektowych proszę pisać do Tomasza.\n\nMarek",
+};
+
 export const MAIL: DemoMail[] = [
   {
     fromName: "Marta Kaczmarek", from: "marta@brightloop.io", to: "anna", subject: CONTRACT_SUBJECT, ago: 9, unread: true, starred: true,
@@ -44,6 +50,7 @@ export const MAIL: DemoMail[] = [
     fromName: "Tomasz Wiśniewski", from: "tomasz", to: "anna", subject: "Notatki z rozmowy z klientem", ago: 75,
     text: "Aniu, notatki z dzisiejszej rozmowy są we wspólnej notatce \"Rozmowa z klientem: Brightloop\". Na dole dwa otwarte pytania.\n\nT.",
   },
+  { fromName: "Marek Zieliński", from: "marek", to: "anna", subject: OUT_OF_OFFICE.subject, ago: 60, auto: true, text: OUT_OF_OFFICE.text },
   {
     fromName: "GitHub", from: "noreply@github.com", to: "anna", subject: "[acme/web] Pull request #482 merged", ago: 130,
     text: "Diana merged pull request #482: new pricing page.",
@@ -139,6 +146,37 @@ const PDF_LINES: Record<string, string[]> = {
 
 export const fileBody = fileBodies(CSV, TEXT, PDF_LINES);
 
+export const KNOWLEDGE: { file: string; category: KbCategory; summary: string; tags: string[]; lines: string[] }[] = [
+  {
+    file: "Regulamin pracy.pdf", category: "hr", tags: ["urlopy", "praca zdalna", "wdrożenie"],
+    summary: "Jak pracujemy w Acme Studio: godziny, urlopy, praca zdalna i pierwszy tydzień nowej osoby.",
+    lines: ["Godziny wspólne: 10:00-16:00, reszta elastycznie", "Urlop: 26 dni w roku, zgłaszany w kalendarzu zespołu", "Praca zdalna: do 3 dni w tygodniu", "Pierwszy tydzień: opiekun, laptop i dostęp do support@"],
+  },
+  {
+    file: "Zasady wydatków.pdf", category: "finance", tags: ["wydatki", "podróże", "paragony"],
+    summary: "Za co płaci firma, limity na wyjazdy i jak oddawać paragony do 5. dnia miesiąca.",
+    lines: ["Paragony: na Dysk > Finanse do 5. dnia miesiąca", "Podróże: pociąg lub tanie linie, hotel do 150 EUR za noc", "Posiłki z klientami: do 60 EUR na osobę", "Powyżej 500 EUR: najpierw zapytaj Marka"],
+  },
+  {
+    file: "Zasady supportu.pdf", category: "procedures", tags: ["support", "czas odpowiedzi", "eskalacja"],
+    summary: "Jak zespół odpowiada na support@: dyżury, czas odpowiedzi i kiedy przekazać sprawę kierownikowi projektu.",
+    lines: ["Pierwsza odpowiedź w ciągu 4 godzin roboczych", "Korzystaj ze wspólnych szablonów w support@", "Faktury i VAT trafiają do finansów tego samego dnia", "Niezadowolony klient: daj znać kierownikowi projektu przed odpowiedzią"],
+  },
+  {
+    file: "Umowa Brightloop.pdf", category: "contracts", tags: ["Brightloop", "kampania wiosenna", "wynagrodzenie"],
+    summary: "Umowa z Brightloop na kampanię wiosenną: landing page, maile i reklamy za 24 000 EUR.",
+    lines: PDF_LINES[CONTRACT_FILE]!,
+  },
+];
+
+export const KNOWLEDGE_QA: { question: string; answer: string; file: string; quote: string }[] = [
+  { question: "Ile dni urlopu przysługuje mi w roku?", answer: "Przysługuje 26 dni urlopu w roku, zgłaszanych w kalendarzu zespołu [1].", file: "Regulamin pracy.pdf", quote: "Urlop: 26 dni w roku, zgłaszany w kalendarzu zespołu" },
+  { question: "Jaki jest limit na hotel w podróży służbowej?", answer: "Hotel do 150 EUR za noc; podróż pociągiem lub tanimi liniami [1].", file: "Zasady wydatków.pdf", quote: "Podróże: pociąg lub tanie linie, hotel do 150 EUR za noc" },
+  { question: "Jak szybko odpowiadamy na maile do supportu?", answer: "Pierwsza odpowiedź wychodzi w ciągu 4 godzin roboczych [1].", file: "Zasady supportu.pdf", quote: "Pierwsza odpowiedź w ciągu 4 godzin roboczych" },
+  { question: "Ile Brightloop płaci za kampanię wiosenną?", answer: "Wynagrodzenie za kampanię wiosenną to 24 000 EUR [1].", file: "Umowa Brightloop.pdf", quote: "Wynagrodzenie: 24 000 EUR" },
+  { question: "Ile dni w tygodniu mogę pracować zdalnie?", answer: "Do 3 dni w tygodniu [1].", file: "Regulamin pracy.pdf", quote: "Praca zdalna: do 3 dni w tygodniu" },
+];
+
 export const CHANNEL = "kampania-wiosenna";
 
 export const EVENTS: { title: string; day: number; from: number; to: number; rrule?: string; location?: string; team?: boolean; by?: PersonKey; notes?: boolean }[] = [
@@ -161,6 +199,11 @@ export const TASK_FIELDS: FieldInput[] = [
   { name: "Etykiety", type: "multiselect", options: ["Błąd", "Funkcja", "Ulepszenie"] },
   { name: "Szacunek", type: "number" },
 ];
+export const TASK_VIEW = "Tablica według osób";
+export const TASK_DONE = "Gotowe";
+export const TRIAGE_TASK = "Przycisk zapisu do newslettera schowany na małych telefonach";
+export const TASK_TEMPLATE = { name: "Zgłoszenie błędu", title: "Błąd: ", status: "Do zrobienia", priority: "Wysoki", label: "Błąd" };
+export const WEEKLY_TASK = "Cotygodniowy raport dla Brightloop";
 export const TASK_ROWS: [string, string, PersonKey, number, string, string[]][] = [
   ["Prezentacja na kickoff z Brightloop", "Gotowe", "anna", -3, "Wysoki", ["Funkcja"]],
   ["Zarezerwować studio na sesję", "Gotowe", "tomasz", -1, "Średni", []],
@@ -188,6 +231,11 @@ export const DEAL_ROWS: [string, string, string, number, PersonKey, string][] = 
   ["Abonament na wsparcie", "Kwalifikacja", "Northwind", 6000, "marek", "oliver@northwind.co"],
   ["Nowy sklep", "Lead", "Casa García", 9000, "marek", "sofia@casa-garcia.es"],
 ];
+
+export const CLIENT_DOCS: string[] = ["Podpisana umowa", "Księga znaku", "Pliki logo"];
+export const CLIENT_DATE = "Odnowienie umowy";
+export const CRM_PHONE_CLIENT: [string, string] = ["Piotr Nowak", "+48 600 200 300"];
+export const CRM_CLIENT_NOTE = "Chce nowej strony przed sezonem letnim; budżet ustalony, czekamy na pliki marki.";
 
 export const RENTALS = "Wypożyczalnia sprzętu";
 export const RENTAL_FIELDS: FieldInput[] = [

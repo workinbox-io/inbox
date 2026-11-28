@@ -21,7 +21,7 @@ import { shortcutsPaused, slideIn, useAppLayout, useMounted } from "@/components
 import { api } from "@/lib/api-client"
 import { availableSlots, type Slot } from "@/lib/calendar/availability"
 import type { SunLocation } from "@/lib/calendar/sun"
-import { addDays, sameDay, startOfDay, wallTime } from "@/lib/calendar/time"
+import { addDays, minuteOfDay, sameDay, startOfDay, wallTime } from "@/lib/calendar/time"
 import { t } from "@/lib/i18n/panel"
 import { PANEL_NAVIGATION, replaceUrl } from "@/lib/panel-history"
 import { cn } from "@/lib/utils"
@@ -123,7 +123,7 @@ export function CalendarApp(props: CalendarAppProps) {
     const prev = shown.current
     shown.current = { from, view }
     if (prev.view !== view) slideIn(gridRef.current, 0)
-    else if (prev.from !== from) slideIn(gridRef.current, from > prev.from ? 1 : -1)
+    else if (view !== "month" && prev.from !== from) slideIn(gridRef.current, from > prev.from ? 1 : -1)
   }, [from, view])
   const shownIds = calendars.filter((c) => !hidden.has(c.id)).map((c) => c.id).join(",")
 
@@ -156,6 +156,9 @@ export function CalendarApp(props: CalendarAppProps) {
       if (request === loadRequest.current) setLoading(false)
     }
   }, [from, to, shownIds, people, source, view])
+  // Actions reload after their request: with the latest range, in case the view moved meanwhile.
+  const loadRef = React.useRef(load)
+  loadRef.current = load
 
   React.useEffect(() => {
     if (mounted) void load()
@@ -214,7 +217,8 @@ export function CalendarApp(props: CalendarAppProps) {
       const zone = tz
       const base = at ?? date
       const start = sameDay(base, Date.now(), zone)
-        ? Math.ceil(Date.now() / 1_800_000) * 1_800_000
+        ? // The next half hour on the zone's clock, at most 23:00 so it stays on today.
+          atMinute(startOfDay(base, zone), Math.min(Math.ceil(minuteOfDay(Date.now(), zone) / 30) * 30, 23 * 60), zone)
         : atMinute(startOfDay(base, zone), Math.max(prefs.workStart, 9 * 60), zone)
       setSelectedKey(null)
       setOpened(null)
@@ -252,7 +256,10 @@ export function CalendarApp(props: CalendarAppProps) {
       url.searchParams.delete("new")
       replaceUrl(url)
       newEvent()
-    } else setSelectedKey(null)
+    } else {
+      setSelectedKey(null)
+      setOpened(null)
+    }
   })
   React.useEffect(() => {
     if (!new URLSearchParams(location.search).has("view") && window.innerWidth < 640) setView("day")
@@ -317,7 +324,7 @@ export function CalendarApp(props: CalendarAppProps) {
     } catch (err) {
       toast.error((err as Error).message)
     }
-    await load()
+    await loadRef.current()
   }
 
   async function move(e: EventView, start: number, end: number) {
@@ -331,7 +338,7 @@ export function CalendarApp(props: CalendarAppProps) {
     } catch (err) {
       toast.error((err as Error).message)
     }
-    await load()
+    await loadRef.current()
   }
 
   async function create(body: EventBody) {
@@ -344,7 +351,7 @@ export function CalendarApp(props: CalendarAppProps) {
     } catch (err) {
       toast.error((err as Error).message)
     }
-    await load()
+    await loadRef.current()
   }
 
   async function remove(e: EventView) {
@@ -362,17 +369,18 @@ export function CalendarApp(props: CalendarAppProps) {
     } catch (err) {
       toast.error((err as Error).message)
     }
-    await load()
+    await loadRef.current()
   }
 
   async function rsvp(e: EventView, status: "accepted" | "declined" | "tentative") {
     try {
       const saved = await api<EventView>("POST", `/api/app/calendar/events/${e.id}/rsvp`, { status })
-      setOpened({ ...e, myStatus: saved.myStatus, attendees: saved.attendees })
+      // From the right-click menu it may be an event other than the open one.
+      if (eventKey(e) === selectedKey) setOpened({ ...e, myStatus: saved.myStatus, attendees: saved.attendees })
     } catch (err) {
       toast.error((err as Error).message)
     }
-    await load()
+    await loadRef.current()
   }
 
   async function importFile(file: File) {
@@ -386,7 +394,7 @@ export function CalendarApp(props: CalendarAppProps) {
     } catch (err) {
       toast.error((err as Error).message, { id })
     }
-    await load()
+    await loadRef.current()
   }
 
   // ---------- right-click menus ----------
@@ -459,6 +467,10 @@ export function CalendarApp(props: CalendarAppProps) {
   React.useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (shortcutsPaused(e)) return
+      // A focused select or the new-event window types letters; a focused button or link owns Enter and Delete.
+      const el = e.target instanceof Element ? e.target : null
+      if (e.key !== "Escape" && el?.closest("[role=listbox], [role=combobox], [data-compose-window]")) return
+      if (["Enter", "Backspace", "Delete", " "].includes(e.key) && el?.closest("button, a")) return
       const go = (fn: () => void) => (e.preventDefault(), fn())
       switch (e.key) {
         case "c":
@@ -560,7 +572,7 @@ export function CalendarApp(props: CalendarAppProps) {
     <AppFrame ref={frameRef}>
       {desktop ? rail : null}
       <div className="@container/cal flex min-w-0 flex-1 flex-col">
-        <header className="grid min-h-12 grid-cols-2 items-center gap-1 border-b px-2 py-1.5 md:px-3 @3xl/cal:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
+        <header className="workspace-toolbar grid grid-cols-2 gap-1 border-b py-1.5 @3xl/cal:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
           <div className="flex min-w-0 flex-wrap items-center gap-1 @3xl/cal:flex-nowrap">
           <Button variant="outline" size="sm" onClick={() => setDate(Date.now())}>
             {t("Today")}
@@ -588,10 +600,10 @@ export function CalendarApp(props: CalendarAppProps) {
             value={view}
             onValueChange={chooseView}
             options={[
-              { value: "day", label: t("Day"), shortLabel: "D" },
-              { value: "week", label: t("Week"), shortLabel: "W" },
-              { value: "month", label: t("Month"), shortLabel: "M" },
-              { value: "year", label: t("Year"), shortLabel: "Y" },
+              { value: "day", label: t("Day"), shortLabel: t("Day")[0] },
+              { value: "week", label: t("Week"), shortLabel: t("Week")[0] },
+              { value: "month", label: t("Month"), shortLabel: t("Month")[0] },
+              { value: "year", label: t("Year"), shortLabel: t("Year")[0] },
             ]}
           />
           <div className="col-start-2 row-start-1 flex min-w-0 flex-wrap items-center justify-end gap-1 @3xl/cal:col-start-3">
@@ -612,7 +624,7 @@ export function CalendarApp(props: CalendarAppProps) {
             <span className="sr-only sm:hidden">{t("Availability")}</span>
           </Button>
           {view === "day" || view === "week" ? (
-            <IconAction label={t(preciseLocation ? "Use approximate sunrise and sunset times" : "Use your location for more accurate sunrise and sunset times")} onClick={toggleSun} disabled={locating}>
+            <IconAction label={preciseLocation ? t("Use approximate sunrise and sunset times") : t("Use your location for more accurate sunrise and sunset times")} onClick={toggleSun} disabled={locating}>
               <Sunrise className={cn(preciseLocation && "text-primary", locating && "motion-safe:animate-pulse")} />
             </IconAction>
           ) : null}
@@ -634,9 +646,10 @@ export function CalendarApp(props: CalendarAppProps) {
           <YearGrid date={date} tz={tz} weekStart={prefs.weekStart} now={now} onMonth={(d) => (setDate(d), setView("month"))} />
         ) : view === "month" ? (
           <MonthGrid
+            date={date}
             hourCycle={prefs.hourCycle}
             days={days}
-            month={wallTime(date, tz).month}
+            onMonth={setDate}
             tz={tz}
             now={now}
             events={events}

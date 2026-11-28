@@ -37,6 +37,8 @@ import {
   or,
   sql,
   user,
+  crmCompanies,
+  crmDeals,
 } from "@/db";
 import { ancestorIds, driveRole } from "@/lib/drive/access";
 import { cleanTitle, type Mentionable, type MentionKind, type Ref } from "@/lib/mentions";
@@ -65,7 +67,7 @@ export const appOrigin = () => env.PUBLIC_APP_URL.replace(/\/$/, "");
 export async function searchMentionables(v: Viewer, q: string, kinds?: MentionKind[]): Promise<Mentionable[]> {
   // Turned-off apps (config/modules.ts) aren't offered; threads and people belong to mail, always on.
   const off = await disabledModules(v.orgId);
-  const app: Partial<Record<MentionKind, ModuleId>> = { file: "drive", note: "notes", event: "calendar", contact: "contacts", channel: "chat", record: "collections" };
+  const app: Partial<Record<MentionKind, ModuleId>> = { file: "drive", note: "notes", event: "calendar", contact: "contacts", channel: "chat", record: "collections", deal: "crm" };
   const want = (k: MentionKind) => (!kinds?.length || kinds.includes(k)) && !off.includes(app[k]!);
   const now = Date.now();
   const none = Promise.resolve([] as Mentionable[]);
@@ -124,6 +126,16 @@ export async function searchMentionables(v: Viewer, q: string, kinds?: MentionKi
           .then((r) => r.map((c): Mentionable => ({ kind: "channel", id: c.id, title: c.name, subtitle: c.private ? msg("Private channel") : msg("Channel") })))
       : none,
     want("record") ? searchRecords(v, q) : none,
+    want("deal")
+      ? db
+          .select({ id: crmDeals.id, title: crmDeals.title, company: crmCompanies.name })
+          .from(crmDeals)
+          .leftJoin(crmCompanies, eq(crmCompanies.id, crmDeals.companyId))
+          .where(and(eq(crmDeals.orgId, v.orgId), isNull(crmDeals.deletedAt), q ? LIKE(crmDeals.title, q) : undefined))
+          .orderBy(desc(crmDeals.updatedAt))
+          .limit(4)
+          .then((r) => r.map((d): Mentionable => ({ kind: "deal", id: d.id, title: d.title, subtitle: d.company ?? msg("Deal") })))
+      : none,
   ]);
   return groups.flat();
 }
@@ -326,6 +338,7 @@ async function judge(v: Viewer, ref: Ref, people: Person[]): Promise<{ allowed: 
       return { allowed, external: () => false, can: { grant: c.canManage, live: false, snapshot: false } };
     }
     case "contact":
+    case "deal":
       return all;
   }
 }

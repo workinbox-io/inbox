@@ -6,7 +6,6 @@
 import * as React from "react"
 import { Sunrise, Sunset, X } from "lucide-react"
 import { ActionMenu, type MenuAction } from "@/components/workspace/action-menu"
-import { tint } from "@/components/workspace/ui"
 import { availableSlots, type Slot } from "@/lib/calendar/availability"
 import { layoutDay } from "@/lib/calendar/layout"
 import { sunTimes, type SunLocation } from "@/lib/calendar/sun"
@@ -94,7 +93,8 @@ export function TimeGrid(props: Props) {
 
   // Start the day near the working hours.
   React.useEffect(() => {
-    scrollRef.current?.scrollTo({ top: Math.max(0, (props.workStart / 60 - 1) * HOUR) })
+    // A little above the hour, so its label isn't cut in half.
+    scrollRef.current?.scrollTo({ top: Math.max(0, (props.workStart / 60 - 1) * HOUR - 12) })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [days.length])
 
@@ -175,6 +175,8 @@ export function TimeGrid(props: Props) {
   const today = props.now
   const firstDay = days[0]!
   const nowMinute = minuteOfDay(today, tz)
+  // Sunrise/sunset times differ by a minute a day: label them once (today, else the first day), the other days get the line.
+  const sunLabelDay = days.find((d) => sameDay(d, today, tz)) ?? firstDay
 
   return (
     <div className="flex min-h-0 flex-1 flex-col select-none">
@@ -201,7 +203,7 @@ export function TimeGrid(props: Props) {
             return (
               <button key={d} type="button" onClick={() => props.onDay(d)} className="hover:bg-muted/50 @container flex min-w-0 items-baseline justify-center border-l py-1.5 text-xs">
                 <span className="flex min-w-0 items-baseline justify-center gap-1.5">
-                  <Weekday day={d} tz={tz} className="text-muted-foreground" />
+                  <Weekday day={d} tz={tz} className={isToday ? "text-calendar-today font-medium" : "text-muted-foreground"} />
                   <span className={cn("grid size-6 shrink-0 place-items-center rounded-full text-sm font-medium tabular-nums", isToday && TODAY_CIRCLE)}>
                     {wallTime(d, tz).day}
                   </span>
@@ -213,7 +215,7 @@ export function TimeGrid(props: Props) {
         </div>
       </div>
       <div className="flex border-b">
-        <div className="text-muted-foreground shrink-0 px-1 py-1 text-right text-[10px]" style={{ width: gutter * (zones.length + 1) }}>
+        <div className="text-muted-foreground flex shrink-0 items-center justify-end px-1.5 text-right text-[10px] leading-tight" style={{ width: gutter * (zones.length + 1) }}>
           {t("All day")}
         </div>
         <div className="grid flex-1" style={{ gridTemplateColumns: `repeat(${days.length}, minmax(0, 1fr))` }}>
@@ -222,7 +224,7 @@ export function TimeGrid(props: Props) {
             const list = allDay.filter((e) => e.start < next && e.end > d)
             return (
               <ActionMenu key={d} actions={() => props.spaceActions(d, true)}>
-                <div className="grid min-h-7 content-start gap-0.5 border-l p-0.5" onDoubleClick={() => !slots && props.onCreate({ start: d, end: next, allDay: true })}>
+                <div className={cn("grid min-h-7 content-start gap-0.5 border-l p-0.5", weekend(d, tz) && "bg-muted/40")} onDoubleClick={() => !slots && props.onCreate({ start: d, end: next, allDay: true })}>
                   {list.map((e) => (
                     <Chip
                       key={eventKey(e)}
@@ -274,7 +276,7 @@ export function TimeGrid(props: Props) {
               return (
                 <ActionMenu key={d} actions={() => props.spaceActions(atMinute(days[spot.current.day]!, snapDown(spot.current.min), tz), false)}>
                 <div
-                  className={cn("@container relative border-l", slots && "cursor-crosshair touch-none")}
+                  className={cn("@container relative border-l", weekend(d, tz) && "bg-muted/40", slots && "cursor-crosshair touch-none")}
                   style={{ backgroundImage: `repeating-linear-gradient(to bottom, var(--border) 0 1px, transparent 1px ${HOUR}px)` }}
                   onContextMenu={(e) => (spot.current = at(e.clientX, e.clientY))}
                   onPointerDown={(e) => {
@@ -284,16 +286,16 @@ export function TimeGrid(props: Props) {
                 >
                   {props.sunLocation ? sunTimes(d, tz, props.sunLocation).map(({ kind, at }) => {
                     const Icon = kind === "sunrise" ? Sunrise : Sunset
-                    const label = t(kind === "sunrise" ? "Sunrise" : "Sunset")
+                    const label = kind === "sunrise" ? t("Sunrise") : t("Sunset")
                     const time = `${props.approximateSun ? "≈ " : ""}${fmtTime(at, tz, hourCycle)}`
                     return (
                       <div key={`${kind}-${at}`} className="pointer-events-none absolute inset-x-0 z-[1] flex -translate-y-1/2 items-center gap-1 text-muted-foreground" style={{ top: (minuteOfDay(at, tz) / 60) * HOUR }} role="img" aria-label={`${label} · ${props.approximateSun ? t("Approximate time") + " · " : ""}${fmtTime(at, tz, hourCycle)}`}>
                         <span className="min-w-1 flex-1 border-t border-dashed border-current opacity-25" />
-                        <span className="bg-background/90 mr-1 flex shrink-0 items-center gap-1 rounded px-1 py-0.5 text-[10px] tabular-nums">
+                        {d === sunLabelDay ? <span className="bg-background/90 mr-1 flex shrink-0 items-center gap-1 rounded px-1 py-0.5 text-[10px] tabular-nums">
                           <Icon className="size-3" aria-hidden="true" />
                           <span className="hidden @min-[15rem]:inline">{label}</span>
                           {time}
-                        </span>
+                        </span> : null}
                       </div>
                     )
                   }) : null}
@@ -334,6 +336,7 @@ export function TimeGrid(props: Props) {
                         }}
                         onPointerDown={(ev) => (slots && (!e.busy || e.myStatus === "declined" || e.status === "cancelled") ? undefined : can ? begin(ev, { kind: "move", event: e, target: e, ...grab(ev), x: ev.clientX, y: ev.clientY, moved: false }) : ev.stopPropagation())}
                         onClick={(ev) => (ev.stopPropagation(), !can && !slots && props.onSelect(e))}
+                        onOpen={() => !slots && props.onSelect(e)}
                         onResize={can ? (ev, kind) => begin(ev, { kind, event: e, target: e, ...grab(ev), x: ev.clientX, y: ev.clientY, moved: false }) : undefined}
                         actions={slots ? undefined : menuOf(props.eventActions(e))}
                       />
@@ -399,12 +402,19 @@ export function TimeGrid(props: Props) {
 
 /** The colour's own darker shade for text on its tint (Notion Calendar style: no side bar, the block is the colour). */
 const ink = (color: string) => `color-mix(in oklab, ${color} 60%, var(--foreground))`
+/** The colour's tint mixed into the page's background: opaque, so the hour lines don't show through blocks. */
+const fill = (color: string, pct: number) => `color-mix(in oklab, ${color} ${pct}%, var(--background))`
+/** Saturday and Sunday get a faint shade. */
+const weekend = (day: number, tz: string) => {
+  const w = wallTime(day, tz)
+  return [0, 6].includes(new Date(Date.UTC(w.year, w.month - 1, w.day)).getUTCDay())
+}
 
 function blockStyle(e: EventView, color: string, selected = false): React.CSSProperties {
   if (selected) return { ...solid(color), borderColor: color }
-  if (e.role === "busy") return { background: `repeating-linear-gradient(135deg, ${tint(color, 22)} 0 5px, ${tint(color, 8)} 5px 10px)`, color: ink(color) }
-  if (e.myStatus === "needs-action" || e.status === "tentative") return { background: tint(color, 6), borderColor: tint(color, 70), color: ink(color) }
-  return { background: tint(color, 22), color: ink(color) }
+  if (e.role === "busy") return { background: `repeating-linear-gradient(135deg, ${fill(color, 22)} 0 5px, ${fill(color, 8)} 5px 10px)`, color: ink(color) }
+  if (e.myStatus === "needs-action" || e.status === "tentative") return { background: fill(color, 6), borderColor: fill(color, 70), color: ink(color) }
+  return { background: fill(color, 22), color: ink(color) }
 }
 
 /** The solid look of what's being dragged or drawn. */
@@ -420,6 +430,7 @@ function Block({
   style,
   onPointerDown,
   onClick,
+  onOpen,
   onResize,
   actions,
 }: {
@@ -432,6 +443,8 @@ function Block({
   style: React.CSSProperties
   onPointerDown: (e: React.PointerEvent) => void
   onClick: (e: React.MouseEvent) => void
+  /** Enter or Space on the focused block. */
+  onOpen: () => void
   onResize?: (e: React.PointerEvent, kind: "resize" | "resize-start") => void
   actions?: MenuAction[]
 }) {
@@ -446,6 +459,7 @@ function Block({
       onContextMenu={own}
       onPointerDown={onPointerDown}
       onClick={onClick}
+      onKeyDown={(ev) => (ev.key === "Enter" || ev.key === " ") && (ev.preventDefault(), ev.stopPropagation(), onOpen())}
       className={cn(
         // The background-coloured outline keeps overlapping blocks apart.
         "absolute z-10 cursor-pointer overflow-hidden rounded-md px-1.5 py-0.5 text-[11px] leading-tight shadow-[0_0_0_1px_var(--background)]",
@@ -456,10 +470,13 @@ function Block({
       )}
       style={{ ...style, ...blockStyle(e, color, selected) }}
     >
-      <div className={cn("truncate font-medium", short && "inline")}>{title}</div>
-      <div className={cn("truncate tabular-nums opacity-75", short && "ml-1 inline")}>
-        {fmtTime(e.start, tz, hourCycle)}
-        {short ? "" : ` – ${fmtTime(e.end, tz, hourCycle)}`}
+      {/* Short events: title and start time on one line, the title gives way first. */}
+      <div className={cn(short && "flex min-w-0 gap-1")}>
+        <div className={cn("truncate font-medium", short && "min-w-8")}>{title}</div>
+        <div className={cn("truncate tabular-nums opacity-75", short && "min-w-0")}>
+          {fmtTime(e.start, tz, hourCycle)}
+          {short ? "" : ` – ${fmtTime(e.end, tz, hourCycle)}`}
+        </div>
       </div>
       {!short && e.location && e.role !== "busy" ? <div className="truncate opacity-75">{e.location}</div> : null}
       {onResize ? (

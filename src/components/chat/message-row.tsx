@@ -4,6 +4,7 @@
  * grid, reply in thread, save, more).
  */
 import * as React from "react"
+import { siteConfig } from "@/config/site"
 import { Bookmark, Copy, MessageSquareText, Pencil, Pin, PinOff, SmilePlus, Trash2 } from "lucide-react"
 import { toast } from "@yusufceng1z/ding-react"
 import { UserAvatar } from "@/components/app/user-avatar"
@@ -224,7 +225,7 @@ export function MessageRow({
             {clock(m.createdAt).replace(/\s?(AM|PM)$/i, "")}
           </span>
         ) : (
-          <UserAvatar seed={author?.email ?? m.authorId ?? "?"} size={32} className="mt-0.5" />
+          m.system ? <img src="/logo.svg" alt="" className="mt-0.5 size-8 rounded-lg" /> : <UserAvatar seed={author?.email ?? m.authorId ?? "?"} size={32} className="mt-0.5" />
         )}
       </div>
       <div className="min-w-0 flex-1">
@@ -244,7 +245,7 @@ export function MessageRow({
         ) : null}
         {!grouped ? (
           <div className="flex items-baseline gap-2">
-            <span className="text-[13px] font-semibold">{author?.name ?? t("Former member")}</span>
+            <span className="text-[13px] font-semibold">{m.system ? siteConfig.name : (author?.name ?? t("Former member"))}</span>
             <span className="text-muted-foreground text-xs tabular-nums" suppressHydrationWarning>
               {clock(m.createdAt)}
             </span>

@@ -9,7 +9,7 @@
  * person's open tabs through the chat room (`{ type: "notification" }`), so bells update at once.
  */
 import { env } from "cloudflare:workers";
-import { and, chatFollows, chatMembers, chatMessages, db, desc, eq, inArray, isNull, lt, member, ne, notificationDismissals, notificationPrefs, notifications, sql, user } from "@/db";
+import { and, chatFollows, chatMembers, chatMessages, db, desc, eq, inArray, isNull, lt, member, ne, notificationDismissals, notificationPrefs, notifications, or, sql, user } from "@/db";
 import { NOTIFY_KINDS, placeGroup, type NotifyApp, type NotifyKind } from "@/lib/notifications";
 import type { ModuleId } from "@/config/modules";
 import { HttpError } from "./api";
@@ -215,7 +215,7 @@ export async function markNotifications(v: NotifyViewer, keys: string[], read: b
         const [last] = await db
           .select({ at: chatMessages.createdAt })
           .from(chatMessages)
-          .where(and(eq(chatMessages.channelId, a), b ? eq(chatMessages.parentId, b) : isNull(chatMessages.parentId), ne(chatMessages.authorId, v.userId), isNull(chatMessages.deletedAt)))
+          .where(and(eq(chatMessages.channelId, a), b ? eq(chatMessages.parentId, b) : isNull(chatMessages.parentId), or(isNull(chatMessages.authorId), ne(chatMessages.authorId, v.userId)), isNull(chatMessages.deletedAt)))
           .orderBy(desc(chatMessages.createdAt))
           .limit(1);
         if (!last) continue;

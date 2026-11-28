@@ -9,6 +9,7 @@ import { GitPullRequest, Repeat, X } from "lucide-react"
 import { toast } from "@yusufceng1z/ding-react"
 import { CopyField } from "@/components/app/copy-field"
 import { Button } from "@/components/ui/button"
+import { DatePicker } from "@/components/ui/date-time-picker"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
@@ -61,7 +62,7 @@ export function CollectionSettingsSection({ collectionId, fields, value, onChang
           </div>
           <div className="grid gap-1.5">
             <Label htmlFor="set-cycle-start">{t("Cycle 1 starts")}</Label>
-            <Input id="set-cycle-start" type="date" value={value.cycles.start} onChange={(e) => e.target.value && set({ cycles: { ...value.cycles!, start: e.target.value } })} />
+            <DatePicker id="set-cycle-start" value={value.cycles.start} onChange={(d) => d && set({ cycles: { ...value.cycles!, start: d } })} className="h-9 w-full" />
           </div>
         </div>
       ) : null}
@@ -84,7 +85,7 @@ export function CollectionSettingsSection({ collectionId, fields, value, onChang
           {(slaField?.options ?? []).map((o) => (
             <div key={o} className="flex items-center gap-2 text-sm">
               <span className="w-32 truncate">{o}</span>
-              <Input type="number" min={0} step="any" aria-label={t("Hours for {choice}", { choice: o })} placeholder={t("No SLA")} className="h-8 w-24"
+              <Input type="number" min={0} step="any" aria-label={t("Hours for {choice}", { choice: o })} placeholder={t("No SLA")} className="no-spinner h-8 w-24 tabular-nums" onWheel={(e) => e.currentTarget.blur()}
                 value={value.sla!.hours[o] ?? ""}
                 onChange={(e) => {
                   const hours = { ...value.sla!.hours }

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import * as EN from "@/lib/server/demo/content";
 import * as PL from "@/lib/server/demo/content-pl";
 import { pdf } from "@/lib/server/demo/files";
-import { demoBlocked, isDemoAddress, isDemoSlug } from "@/lib/demo";
+import { demoBlocked, isDemoAddress, isDemoSlug, matchQuestion } from "@/lib/demo";
 
 describe.each([["en", EN], ["pl", PL]] as const)("demo content (%s)", (_, C) => {
   it("references only things it defines", () => {
@@ -22,6 +22,17 @@ describe.each([["en", EN], ["pl", PL]] as const)("demo content (%s)", (_, C) => 
     for (const t of [C.COPY_TASK, ...C.BLOCKED]) expect(tasks).toContain(t);
     expect(C.CHAT.signed).toContain("{note}");
     expect(C.CHAT.brief).toContain("{file}");
+    expect(C.TASK_FIELDS[0]!.options).toContain(C.TASK_DONE);
+    expect(C.TASK_FIELDS[0]!.options).toContain(C.TASK_TEMPLATE.status);
+    expect(C.TASK_FIELDS[3]!.options).toContain(C.TASK_TEMPLATE.priority);
+    expect(C.TASK_FIELDS[4]!.options).toContain(C.TASK_TEMPLATE.label);
+    expect(C.TASK_ROWS.filter((r) => r[4] === C.TASK_FIELDS[3]!.options![0])).toHaveLength(1);
+    for (const q of C.KNOWLEDGE_QA) {
+      expect(C.KNOWLEDGE.map((k) => k.file)).toContain(q.file);
+      expect(C.KNOWLEDGE.find((k) => k.file === q.file)!.lines).toContain(q.quote);
+      // Every story question finds itself among the others.
+      expect(matchQuestion(q.question, C.KNOWLEDGE_QA)).toBe(q);
+    }
   });
 
   it("fills collection fields in their order with their choices", () => {
@@ -46,6 +57,7 @@ describe.each([["en", EN], ["pl", PL]] as const)("demo content (%s)", (_, C) => 
   it("gives every file and attachment a body", () => {
     for (const [name] of C.FILES) expect(C.fileBody(name).bytes.byteLength).toBeGreaterThan(20);
     for (const m of C.MAIL) if (m.attach) expect(C.fileBody(m.attach).type).toBe("application/pdf");
+    for (const k of C.KNOWLEDGE) expect(k.lines.length).toBeGreaterThan(0);
   });
 });
 
@@ -57,6 +69,7 @@ describe("demo stories", () => {
       tasks: C.TASK_ROWS.map((r) => [r[2], r[3]]), deals: C.DEAL_ROWS.length, rentals: C.RENTAL_ROWS.map((r) => r[3]),
       fields: [C.TASK_FIELDS, C.DEAL_FIELDS, C.RENTAL_FIELDS].map((fs) => fs.map((f) => [f.type, f.style, f.options?.length])),
       chat: Object.keys(C.CHAT), comments: C.TASK_COMMENTS.map(([who]) => who),
+      knowledge: C.KNOWLEDGE.map((k) => [k.category, k.tags.length, k.lines.length]), qa: C.KNOWLEDGE_QA.map((q) => C.KNOWLEDGE.findIndex((k) => k.file === q.file)),
     });
     expect(shape(PL)).toEqual(shape(EN));
   });
@@ -72,6 +85,14 @@ describe("demo stories", () => {
 
   it("writes Polish letters as their base letters in PDFs", () => {
     expect(new TextDecoder().decode(pdf("Księga znaku", ["Podpisała Łucja"]))).toContain("(Ksiega znaku)");
+  });
+});
+
+describe("demo questions", () => {
+  it("match by shared words, or not at all", () => {
+    expect(matchQuestion("how many holidays do we get?", EN.KNOWLEDGE_QA)?.file).toBe("Employee handbook.pdf");
+    expect(matchQuestion("ile mam urlopu w roku", PL.KNOWLEDGE_QA)?.file).toBe("Regulamin pracy.pdf");
+    expect(matchQuestion("what's the weather in Paris?", EN.KNOWLEDGE_QA)).toBeNull();
   });
 });
 
@@ -96,5 +117,9 @@ describe("demo guard", () => {
     expect(demoBlocked("GET", "/api/app/api-keys")).toBe(false);
     expect(demoBlocked("POST", "/api/app/chat/messages")).toBe(false);
     expect(demoBlocked("POST", "/api/app/organization-x")).toBe(false);
+    // Uploads cost AI calls; questions are answered from the story.
+    expect(demoBlocked("PUT", "/api/app/knowledge")).toBe(true);
+    expect(demoBlocked("POST", "/api/app/knowledge/abc")).toBe(true);
+    expect(demoBlocked("POST", "/api/app/knowledge/ask")).toBe(false);
   });
 });

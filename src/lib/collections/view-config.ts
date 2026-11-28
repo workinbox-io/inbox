@@ -3,7 +3,7 @@
  * second key), the fields on cards and as columns, empty and collapsed groups, closed records, filters with operators.
  * Kept per collection in the browser and as saved views (collection_views). Pure, tested in test/collections.test.ts.
  */
-import { NONE } from "./board";
+import { isDueField, NONE } from "./board";
 import { isClosed, statusFieldOf, type CollectionField, type FieldValue, type RecordValues } from "./fields";
 
 export const ORDERS = ["manual", "updated", "created", "title"] as const;
@@ -12,7 +12,10 @@ export type Layout = (typeof LAYOUTS)[number];
 
 export const FILTER_OPS = ["is", "not", "empty", "filled", "before", "after", "overdue", "lt", "gt", "contains", "checked", "unchecked"] as const;
 export type FilterOp = (typeof FILTER_OPS)[number];
-/** `value`: picked choices / people / records (is, not), a date (before, after), a number (lt, gt) or text (contains). */
+/**
+ * `value`: picked choices / people / records (is, not), a date (before, after: `YYYY-MM-DD`, or `today` / `today+7` /
+ * `today-7`, resolved on the day the view is read, `resolveDay`), a number (lt, gt) or text (contains).
+ */
 export type FilterRule = { field: string; op: FilterOp; value?: string[] | string | number };
 
 export type ViewConfig = {
@@ -44,6 +47,29 @@ export type ViewConfig = {
 export const groupFields = (fields: CollectionField[]) => fields.filter((f) => f.type === "select" || f.type === "person");
 export const dateFields = (fields: CollectionField[]) => fields.filter((f) => f.type === "date");
 
+const RELATIVE = /^today(?:([+-])(\d{1,4}))?$/;
+/** A filter date as `YYYY-MM-DD`: a fixed day as is, `today±N` counted from `today`; null when it's neither. */
+export function resolveDay(value: unknown, today: string): string | null {
+  if (typeof value !== "string") return null;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(value)) return value;
+  const m = RELATIVE.exec(value);
+  if (!m) return null;
+  const n = m[2] ? Number(m[2]) * (m[1] === "-" ? -1 : 1) : 0;
+  return new Date(Date.parse(`${today}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
+}
+
+/**
+ * The timeline's default span: starts on the first date that isn't a deadline, ends on a deadline-like one (Due,
+ * Target, End, Koniec…) or the next date field; null end when there's only one date field.
+ */
+export function defaultSpan(fields: CollectionField[]): { start: string | null; end: string | null } {
+  const dates = dateFields(fields);
+  const ending = (f: CollectionField) => isDueField(f) || /target|finish/i.test(f.name);
+  const start = dates.find((f) => !ending(f)) ?? dates[0];
+  const end = dates.find((f) => f !== start && ending(f)) ?? dates.find((f) => f !== start);
+  return { start: start?.id ?? null, end: end?.id ?? null };
+}
+
 /** Which operators a field type takes, the first being the default. */
 export function opsFor(f: CollectionField): FilterOp[] {
   switch (f.type) {
@@ -65,8 +91,8 @@ export function opsFor(f: CollectionField): FilterOp[] {
 
 export function defaultView(fields: CollectionField[]): ViewConfig {
   const group = statusFieldOf(fields)?.id ?? fields.find((f) => f.type === "select")?.id ?? null;
-  const start = dateFields(fields)[0]?.id ?? null;
-  return { layout: "list", group, lanes: null, order: "manual", dir: 1, then: null, thenDir: 1, props: null, hideEmpty: false, collapsed: [], filters: [], closed: true, start, end: null };
+  const { start, end } = defaultSpan(fields);
+  return { layout: "list", group, lanes: null, order: "manual", dir: 1, then: null, thenDir: 1, props: null, hideEmpty: false, collapsed: [], filters: [], closed: true, start, end };
 }
 
 const strings = (v: unknown, max = 100) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string").slice(0, max) : []);
@@ -79,7 +105,7 @@ function cleanRule(raw: unknown, fields: CollectionField[]): FilterRule | null {
   if (!field || !opsFor(field).includes(r.op as FilterOp)) return null;
   const op = r.op as FilterOp;
   if (op === "is" || op === "not") return strings(r.value).length ? { field: field.id, op, value: strings(r.value) } : null;
-  if (op === "before" || op === "after") return typeof r.value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(r.value) ? { field: field.id, op, value: r.value } : null;
+  if (op === "before" || op === "after") return resolveDay(r.value, "2000-01-01") ? { field: field.id, op, value: r.value as string } : null;
   if (op === "lt" || op === "gt") return typeof r.value === "number" && Number.isFinite(r.value) ? { field: field.id, op, value: r.value } : null;
   // An empty text is kept while it's being typed; it matches every filled value.
   if (op === "contains") return typeof r.value === "string" ? { field: field.id, op, value: r.value.trim().slice(0, 100) } : null;
@@ -99,7 +125,7 @@ export function normalizeView(input: unknown, fields: CollectionField[]): ViewCo
   const sortable = (o: unknown) => typeof o === "string" && ((ORDERS as readonly string[]).includes(o) || ids.has(o));
   const order = sortable(v.order) ? (v.order as string) : "manual";
   const start = typeof v.start === "string" && dates.has(v.start) ? v.start : base.start;
-  const end = typeof v.end === "string" && dates.has(v.end) && v.end !== start ? v.end : null;
+  const end = typeof v.end === "string" && dates.has(v.end) && v.end !== start ? v.end : v.end === undefined && base.end !== start ? base.end : null;
   // Older views kept filters as { fieldId: [picked] }.
   const rawFilters = Array.isArray(v.filters) ? v.filters : v.filters && typeof v.filters === "object" ? Object.entries(v.filters as Record<string, unknown>).map(([field, value]) => ({ field, op: "is", value })) : [];
   let layout: Layout = (LAYOUTS as readonly string[]).includes(v.layout as string) ? (v.layout as Layout) : base.layout;
@@ -145,9 +171,9 @@ export function matchesRule(field: CollectionField, rule: FilterRule, v: FieldVa
       return rule.op === "is" ? has : !has;
     }
     case "before":
-      return !empty(v) && String(v) < String(rule.value);
+      return !empty(v) && String(v) < (resolveDay(rule.value, today) ?? "");
     case "after":
-      return !empty(v) && String(v) > String(rule.value);
+      return !empty(v) && String(v) > (resolveDay(rule.value, today) ?? "9999");
     case "overdue":
       return !empty(v) && String(v) < today;
     case "lt":

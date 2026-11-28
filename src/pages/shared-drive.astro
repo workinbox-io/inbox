@@ -15,25 +15,31 @@ export const prerender = true;
   benefits={["Quick look for images, PDFs, video, text and CSV.", "Attach from Drive, save attachments to Drive.", "Share with people or a public link with password and expiry; ZIP downloads."]}
   url="workinbox.io/app/drive"
   alt="The shared drive: folders and files in a list, with a folder's details, access and public links"
+  highlights={[
+    { label: "Explorer", title: "A real file explorer, in the browser", text: "A folder tree, list and grid, selecting with a drag or with ⌘ and Shift, whole folders dropped in from your computer.", points: ["Move many files at once with drag and drop", "Download a selection or a folder as one ZIP", "Big files upload in parts, straight to storage"], visual: "drive-explorer" },
+    { label: "Sharing", title: "Links with a password and an end date", text: "Share with chosen people or the whole team, or make a public link. Add a password and an expiry, or send a copy that stays as it is when the file changes.", points: ["Sharing a folder covers everything inside", "View or edit, per person", "Turn a link off any time"], visual: "drive-link" },
+    { label: "From mail", title: "Attachments to folders, and back", text: "Save an attachment from a thread into a shared folder, or attach a Drive file to a new message without downloading it first.", points: ["Contracts and invoices end up where the team looks", "No copies left on anyone's laptop"], visual: "drive-mail" },
+  ]}
   features={[
-    { title: "Share with people or the team", text: "Private, view or edit for chosen people, or the whole team. Sharing a folder covers everything inside." },
     { title: "Previews", text: "Images, PDF, text, CSV, video and audio open in the app, full screen." },
-    { title: "Public links", text: "A link for anyone, with an optional password and expiry." },
-    { title: "A real file explorer", text: "Folder tree, list and grid, multi-select, drag and drop, whole folders from your computer." },
     { title: "Stars and recent", text: "Star what you open often; Recent and Shared with me find the rest." },
-    { title: "ZIP downloads", text: "Download a selection or a whole folder as one ZIP." },
+    { title: "Copies", text: "Make a copy of a file or a whole folder." },
     { title: "Trash for 30 days", text: "Deleted files wait 30 days before they're gone." },
-    { title: "Large uploads", text: "Big files upload in parts, straight to storage." },
+    { title: "Storage per person, pooled", text: `${Object.values(PLANS).map((p) => `${p.name} ${p.driveGbPerPerson} GB`).join(", ")} per person, shared by the whole team; unlimited self-hosted.` },
     { title: "Claude and ChatGPT", text: "Find and read drive files from your AI app.", href: "/docs/mcp" },
   ]}
+  notYet="file versions, a desktop sync app and editing documents in the browser."
   together={[
-    { title: "Attach from Drive", text: "Attach any drive file to a message from the composer." },
-    { title: "Save to Drive", text: "Save an attachment from a thread into a shared folder." },
-    { title: "Storage per person, pooled", text: `${Object.values(PLANS).map((p) => `${p.name} ${p.driveGbPerPerson} GB`).join(", ")} per person, shared by the whole team; unlimited self-hosted.` },
+    { title: "Files in chat and notes", text: "Mention a file in a channel or a note; colleagues without access are asked to be let in." },
+    { title: "One viewer", text: "Attachments in mail and chat open in the same full-screen viewer as Drive." },
+    { title: "Same people", text: "Share with the people you already mail and chat with, no separate accounts." },
   ]}
   faq={[
     { question: "How much storage do we get?", answer: `Per person on the hosted plans (${Object.values(PLANS).map((p) => `${p.name} ${p.driveGbPerPerson} GB`).join(", ")}), pooled across the team. Self-hosted, it's as much as your R2 bucket holds.` },
     { question: "Where are the files stored?", answer: "In Cloudflare R2. Self-hosted, in your own Cloudflare account." },
+    { question: "How big can a file be?", answer: "Large files upload in parts, so the limit is your team's storage rather than a size per file." },
+    { question: "Is there a desktop sync app?", answer: "Not yet. Drive works in the browser; download a folder as a ZIP when you need it offline." },
+    { question: "Does it keep older versions of a file?", answer: "Not yet: uploading a file again replaces it. Deleted files stay in the trash for 30 days." },
     { question: "Can I edit documents and spreadsheets in it?", answer: "Not yet: Drive stores, previews and shares files. Office documents are edited in the apps you already use." },
   ]}
 />

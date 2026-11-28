@@ -1,0 +1,10 @@
+---
+/** Polish twin of /demo (rendered on request: the POST builds the demo). */
+import DemoPage from "@/components/site/DemoPage.astro";
+import { openDemo } from "@/lib/server/demo/page";
+
+const result = Astro.request.method === "POST" ? await openDemo(Astro) : undefined;
+if (result instanceof Response) return result;
+---
+
+<DemoPage error={result} />

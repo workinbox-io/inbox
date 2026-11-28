@@ -2,9 +2,11 @@
  * The S / A / L picker (and the selection bar's buttons): a field's choices, labels or the people in a small searchable
  * list at a card, a button or the open record. Type to filter, arrows and Enter pick, Escape closes and gives focus
  * back. Labels (a multiselect) toggle and the list stays open; `current` then holds the labels every target has.
+ * A date field (D, a card's date) gets the day chooser instead.
  */
 import * as React from "react"
 import { Check } from "lucide-react"
+import { DatePanel } from "@/components/ui/date-time-picker"
 import { Command, CommandEmpty, CommandInput, CommandItem, CommandList } from "@/components/ui/command"
 import { Popover, PopoverAnchor, PopoverContent } from "@/components/ui/popover"
 import type { CollectionField, FieldValue } from "@/lib/collections/fields"
@@ -32,12 +34,15 @@ export function FieldPicker({ request, people, onClose }: { request: PickerReque
       <PopoverAnchor virtualRef={{ current: { getBoundingClientRect: () => anchor } }} />
       <PopoverContent
         align="start"
-        className="w-60 p-0"
+        className={field.type === "date" ? "w-auto max-w-[calc(100vw-1.5rem)] overflow-hidden p-0" : "w-60 p-0"}
         onCloseAutoFocus={(e) => {
           e.preventDefault()
           ;(back.current as HTMLElement | null)?.focus?.()
         }}
       >
+        {field.type === "date" ? (
+          <DatePanel value={typeof current === "string" ? current : undefined} onPick={(d) => pick(d)} onClear={() => pick(null)} />
+        ) : (
         <Command>
           <CommandInput placeholder={count > 1 ? t("{field} for {n} records…", { field: field.name, n: count }) : t("{field}…", { field: field.name })} />
           <CommandList className="max-h-64">
@@ -53,6 +58,7 @@ export function FieldPicker({ request, people, onClose }: { request: PickerReque
             </CommandItem>
           </CommandList>
         </Command>
+        )}
       </PopoverContent>
     </Popover>
   )

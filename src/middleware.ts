@@ -68,7 +68,8 @@ export const onRequest = defineMiddleware(async (ctx, next) => {
 function secureHeaders(res: Response, url: URL) {
   if (res.status === 101 || (res as Response & { webSocket?: unknown }).webSocket) return res;
   const add: Record<string, string> = {
-    "X-Frame-Options": "SAMEORIGIN",
+    // Lead forms (/f/<token>) are made to sit in an iframe on the company's own site.
+    ...(url.pathname.startsWith("/f/") ? {} : { "X-Frame-Options": "SAMEORIGIN" }),
     "X-Content-Type-Options": "nosniff",
     "Referrer-Policy": "strict-origin-when-cross-origin",
     ...(url.protocol === "https:" ? { "Strict-Transport-Security": "max-age=31536000" } : {}),

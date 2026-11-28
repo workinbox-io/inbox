@@ -1,7 +1,6 @@
 /**
  * Chat messages: pages of a channel, threads, send/edit/delete, reactions, saved and pinned, the Threads, Mentions
- * and Saved views. Every write publishes an event to the org's ChatRoom; DMs and mentions push to whoever has no
- * socket open.
+ * and Saved views. Every write publishes an event to the org's ChatRoom; DMs and mentions also trigger push.
  */
 import { t } from "@/lib/i18n/panel";
 import {
@@ -76,6 +75,7 @@ async function hydrate(v: ChatViewer, rows: Row[]): Promise<ChatMessage[]> {
         channelId: r.channelId,
         parentId: r.parentId,
         authorId: r.authorId,
+        system: r.system || undefined,
         text: deleted ? "" : r.text,
         files: deleted ? [] : (r.files ?? []),
         reactions: deleted ? [] : list,
@@ -215,18 +215,41 @@ export async function sendMessage(v: ChatViewer, input: { channelId: string; par
   ]);
   const [message] = await hydrate(v, [(await db.select().from(chatMessages).where(eq(chatMessages.id, id)))[0]!]);
   const to = await audience(channel);
-  const online = await publish(v.orgId, { type: "message", message: message! }, to);
+  await publish(v.orgId, { type: "message", message: message! }, to);
   if (root) {
     const [updated] = await hydrate(v, [(await db.select().from(chatMessages).where(eq(chatMessages.id, root.id)))[0]!]);
     await publish(v.orgId, { type: "message.updated", message: { ...updated!, saved: false } }, to);
   }
   if (!membership) await publish(v.orgId, { type: "channel", channelId: channel.id }, [v.userId]);
-  await notify(v, channel, message!, mentioned, online);
+  await notify(v, channel, message!, mentioned);
   return message!;
 }
 
-/** Push for DMs and mentions to people without an open chat socket, unless they muted the conversation. */
-async function notify(v: ChatViewer, channel: Channel, message: ChatMessage, mentioned: string[], online: Set<string>) {
+/**
+ * A message from Work Inbox itself (CRM reminders) in a channel or a system DM: no author, mentions notify, the
+ * audience gets it live and eligible recipients get a push. Never fails the caller's work.
+ */
+export async function postSystemMessage(orgId: string, channelId: string, text: string) {
+  const [channel] = await db.select().from(chatChannels).where(and(eq(chatChannels.id, channelId), eq(chatChannels.orgId, orgId)));
+  if (!channel || channel.archivedAt) return null;
+  const clean = sanitizeRefs(text.trim().slice(0, MAX_TEXT), env.PUBLIC_APP_URL);
+  const mentioned = await mentionable(channel, mentionedIds(clean));
+  const id = crypto.randomUUID();
+  const now = new Date();
+  await db.batch([
+    db.insert(chatMessages).values({ id, orgId, channelId, parentId: null, authorId: null, system: true, text: clean, files: [], createdAt: now }),
+    ...mentioned.map((userId) => db.insert(chatMentions).values({ messageId: id, userId, channelId, createdAt: now })),
+    db.update(chatChannels).set({ lastMessageAt: now }).where(eq(chatChannels.id, channelId)),
+  ]);
+  const sys = { orgId, userId: "", role: "member" as const };
+  const [message] = await hydrate(sys, [(await db.select().from(chatMessages).where(eq(chatMessages.id, id)))[0]!]);
+  await publish(orgId, { type: "message", message: message! }, await audience(channel));
+  await notify(sys, channel, message!, mentioned);
+  return message!;
+}
+
+/** Push for DMs and mentions, including recipients with an open chat socket. */
+async function notify(v: ChatViewer, channel: Channel, message: ChatMessage, mentioned: string[]) {
   const targets = new Set(mentioned);
   if (channel.kind === "dm") for (const id of (await audience(channel)) ?? []) targets.add(id);
   targets.delete(v.userId);
@@ -239,7 +262,6 @@ async function notify(v: ChatViewer, channel: Channel, message: ChatMessage, men
     .where(and(eq(chatMembers.channelId, channel.id), eq(chatMembers.muted, true)));
   for (const m of muted) if (!mentioned.includes(m.userId)) targets.delete(m.userId);
   for (const userId of targets) {
-    if (online.has(userId)) continue;
     await pushToUser(v.orgId, userId, { kind: "chat", messageId: message.id }).catch((e) => console.error("[chat] push", e));
   }
 }

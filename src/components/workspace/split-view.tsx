@@ -13,22 +13,34 @@ export function SplitView({ list, detail, showDetail }: { list: React.ReactNode;
   const wide = width === undefined ? wideQuery : width >= 1000
   return (
     <div ref={ref} className="h-full min-w-0 flex-1">
-      {split ? (
-        <ResizablePanelGroup key={wide ? "wide" : "narrow"} orientation="horizontal">
-          <ResizablePanel id="list" defaultSize={wide ? "28%" : "36%"} minSize="260px" maxSize="50%">
-            {list}
-          </ResizablePanel>
-          <ResizableHandle />
-          <ResizablePanel id="detail" minSize="360px">
-            {detail}
-          </ResizablePanel>
-        </ResizablePanelGroup>
-      ) : showDetail ? (
-        <div className="h-full motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-right-8 motion-safe:duration-200">{detail}</div>
-      ) : (
-        list
-      )}
+      <ListDetailLayout list={list} detail={detail} showDetail={showDetail} split={split} wide={wide} />
     </div>
+  )
+}
+
+export function ListDetailLayout({ list, detail, showDetail, split, wide }: {
+  list: React.ReactNode
+  detail: React.ReactNode
+  showDetail: boolean
+  split: boolean
+  wide: boolean
+}) {
+  if (!split) {
+    return showDetail ? (
+      <div className="h-full motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-right-8 motion-safe:duration-200">{detail}</div>
+    ) : list
+  }
+
+  return (
+    <ResizablePanelGroup key={wide ? "wide" : "narrow"} orientation="horizontal">
+      <ResizablePanel id="list" defaultSize={wide ? "28%" : "36%"} minSize="260px" maxSize="50%">
+        {list}
+      </ResizablePanel>
+      <ResizableHandle />
+      <ResizablePanel id="detail" minSize="360px">
+        {detail}
+      </ResizablePanel>
+    </ResizablePanelGroup>
   )
 }
 

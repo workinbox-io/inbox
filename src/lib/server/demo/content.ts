@@ -5,6 +5,7 @@
  * (content-pl.ts) has the same shape (checked by seed.ts's types and test/demo.test.ts); change both.
  */
 import { COLLECTION_TEMPLATES, type FieldInput } from "@/lib/collections/fields";
+import type { KbCategory } from "@/lib/knowledge/rules";
 import { fileBodies } from "./files";
 
 export { pdf } from "./files";
@@ -36,6 +37,8 @@ export interface DemoMail {
   label?: string;
   /** A PDF attached under this name. */
   attach?: string;
+  /** An automatic reply (Auto-Submitted header), like Marek's out-of-office. */
+  auto?: boolean;
   /** Anna's answer, sent `ago` minutes ago, in the same thread. */
   reply?: { text: string; ago: number };
 }
@@ -46,6 +49,12 @@ export const CONTRACT_FILE: string = "Signed contract.pdf";
 
 export const CONTRACT_SUBJECT: string = "Contract for the spring campaign";
 export const SUPPORT_SUBJECT: string = "Question about shared mailboxes";
+
+/** Marek is away for two days from whenever the demo is made: his out-of-office is on, and Anna already got it back. */
+export const OUT_OF_OFFICE = {
+  subject: "Out of office: at a conference",
+  text: "Hi,\n\nI'm at a conference in Berlin for the next two days and read mail in the evenings. For anything urgent about projects, write to Tomasz.\n\nMarek",
+};
 
 export const MAIL: DemoMail[] = [
   {
@@ -65,6 +74,7 @@ export const MAIL: DemoMail[] = [
     fromName: "Tomasz Wiśniewski", from: "tomasz", to: "anna", subject: "Notes from the client call", ago: 75,
     text: "Anna, I put the notes from today's call in the shared note \"Client call: Brightloop\". Two open questions at the bottom.\n\nT.",
   },
+  { fromName: "Marek Zieliński", from: "marek", to: "anna", subject: OUT_OF_OFFICE.subject, ago: 60, auto: true, text: OUT_OF_OFFICE.text },
   {
     fromName: "GitHub", from: "noreply@github.com", to: "anna", subject: "[acme/web] Pull request #482 merged", ago: 130,
     text: "Diana merged pull request #482: new pricing page.",
@@ -164,6 +174,40 @@ const PDF_LINES: Record<string, string[]> = {
 /** The bytes and media type of a demo file (FILES and the mail attachment). */
 export const fileBody = fileBodies(CSV, TEXT, PDF_LINES);
 
+/** The knowledge base: PDFs Marek uploaded, already read and classified (questions are blocked in the demo: they cost AI calls). */
+export const KNOWLEDGE: { file: string; category: KbCategory; summary: string; tags: string[]; lines: string[] }[] = [
+  {
+    file: "Employee handbook.pdf", category: "hr", tags: ["holidays", "remote work", "onboarding"],
+    summary: "How Acme Studio works: hours, holidays, remote days and the first week for new people.",
+    lines: ["Core hours: 10:00-16:00, the rest is flexible", "Holidays: 26 days a year, book them in the team calendar", "Remote work: up to 3 days a week", "First week: a buddy, a laptop and access to support@"],
+  },
+  {
+    file: "Expense policy.pdf", category: "finance", tags: ["expenses", "travel", "receipts"],
+    summary: "What the company pays for, the limits per trip and how to hand in receipts by the 5th of the month.",
+    lines: ["Receipts: upload to Drive > Finance by the 5th of the month", "Travel: train or economy flights, hotels up to EUR 150 a night", "Meals with clients: up to EUR 60 a person", "Above EUR 500: ask Marek first"],
+  },
+  {
+    file: "Support playbook.pdf", category: "procedures", tags: ["support", "response times", "escalation"],
+    summary: "How the team answers support@: who is on the rota, reply times and when to escalate to a project manager.",
+    lines: ["First reply within 4 working hours", "Use the shared templates in support@", "Invoices and VAT go to finance the same day", "Unhappy client: tell the project manager before you reply"],
+  },
+  {
+    file: "Brightloop contract.pdf", category: "contracts", tags: ["Brightloop", "spring campaign", "fee"],
+    summary: "Brightloop's contract for the spring campaign: landing page, e-mails and ads for EUR 24,000.",
+    lines: PDF_LINES[CONTRACT_FILE]!,
+  },
+];
+
+/** Questions the demo answers without a model (lib/server/demo/knowledge.ts): the asked question is matched by its words,
+ *  the first ones are offered as examples. `file` = a KNOWLEDGE file, `quote` = the line the answer comes from. */
+export const KNOWLEDGE_QA: { question: string; answer: string; file: string; quote: string }[] = [
+  { question: "How many days of holiday do I get a year?", answer: "You get 26 days of holiday a year, booked in the team calendar [1].", file: "Employee handbook.pdf", quote: "Holidays: 26 days a year, book them in the team calendar" },
+  { question: "What is the hotel limit when I travel?", answer: "Hotels are covered up to EUR 150 a night; travel by train or economy flights [1].", file: "Expense policy.pdf", quote: "Travel: train or economy flights, hotels up to EUR 150 a night" },
+  { question: "How fast do we reply to support mail?", answer: "The first reply goes out within 4 working hours [1].", file: "Support playbook.pdf", quote: "First reply within 4 working hours" },
+  { question: "What is Brightloop paying for the spring campaign?", answer: "The fee for the spring campaign is EUR 24,000 [1].", file: "Brightloop contract.pdf", quote: "Fee: EUR 24,000" },
+  { question: "How many days can I work remotely?", answer: "Up to 3 days a week [1].", file: "Employee handbook.pdf", quote: "Remote work: up to 3 days a week" },
+];
+
 export const CHANNEL: string = "spring-campaign";
 
 /** This week (day 0 = Monday), hours local to the org's zone. `team`: Diana and Tomasz invited; Anna organizes
@@ -205,6 +249,13 @@ export const DEAL_ROWS: [string, string, string, number, PersonKey, string][] = 
   ["Shop redesign", "Lead", "Casa García", 9000, "marek", "sofia@casa-garcia.es"],
 ];
 
+/** CRM clients: Felix is overdue for a call with documents still missing and a renewal coming up; Marta is fine. */
+export const CLIENT_DOCS: string[] = ["Signed contract", "Brand guidelines", "Logo files"];
+export const CLIENT_DATE: string = "Contract renewal";
+/** A client the team only calls: no mail, last call five weeks ago, so a follow-up is due. */
+export const CRM_PHONE_CLIENT: [string, string] = ["Peter Novak", "+48 600 200 300"];
+export const CRM_CLIENT_NOTE: string = "Wants a new website before the summer season; budget agreed, waiting for the brand files.";
+
 export const RENTALS: string = "Equipment rental";
 /** The studio's gear, lent to the team and rented to clients. Fields, then rows: title, status, category, with whom, customer, back in days, daily rate (EUR), serial. */
 export const RENTAL_FIELDS: FieldInput[] = [
@@ -231,6 +282,15 @@ export const RENTAL_ROWS: [string, string, string, PersonKey | null, string, num
 export const COPY_TASK: string = "Landing page copy";
 export const SUBTASKS: [string, string][] = [["Headline options", "Done"], ["Legal review of the claims", "To do"]];
 export const BLOCKED: [string, string] = ["Social posts for week one", "Hero visuals, three versions"];
+/** Tasks run in two-week cycles from this week's Monday, have a team view (a board by person), a rule that posts
+ *  tasks moved to TASK_DONE in CHANNEL, and triage, where a bug an AI app reported waits to be accepted. */
+export const TASK_VIEW: string = "Board by person";
+export const TASK_DONE: string = "Done";
+export const TRIAGE_TASK: string = "Newsletter sign-up button hidden on small phones";
+/** A record template (status, priority, label from TASK_FIELDS), a task repeating every week, and an SLA: urgent tasks
+ *  within a day, high ones within three (the urgent bug is already past it). */
+export const TASK_TEMPLATE = { name: "Bug report", title: "Bug: ", status: "To do", priority: "High", label: "Bug" };
+export const WEEKLY_TASK: string = "Weekly status report for Brightloop";
 export const TASK_COMMENTS: [PersonKey, string][] = [
   ["diana", "@anna the second headline reads better on mobile, can we go with it?"],
   ["tomasz", "Marta wants to see it by Thursday."],

@@ -28,7 +28,7 @@ const searchContacts = (q: string) =>
 
 const REMINDERS = [null, 0, 5, 10, 15, 30, 60, 1440]
 const reminderLabel = (m: number | null) =>
-  m === null ? t("No reminder") : m === 0 ? t("At the start") : m < 60 ? t("{n} minutes before", { n: m }) : m < 1440 ? t("{n} hours before", { n: m / 60 }) : t("1 day before")
+  m === null ? t("No reminder") : m === 0 ? t("At the start") : m < 60 ? t("{n} minutes before", { n: m }) : m === 60 ? t("1 hour before") : m < 1440 ? t("{n} hours before", { n: m / 60 }) : t("1 day before")
 
 const STATUS: Record<string, string> = { accepted: msg("Going"), declined: msg("Not going"), tentative: msg("Maybe"), "needs-action": msg("Waiting") }
 
@@ -93,12 +93,14 @@ function times(f: Form, tz: string) {
     const start = parseDayKey(f.startDay, tz)
     const last = parseDayKey(f.endDay, tz)
     if (start === null || last === null) return null
-    return { start, end: addDays(Math.max(last, start), 1, tz) }
+    // An end before the start is an error shown under the times, never silently clamped.
+    if (last < start) return null
+    return { start, end: addDays(last, 1, tz) }
   }
   const start = joinDayTime(f.startDay, f.startTime, tz)
   const end = joinDayTime(f.endDay, f.endTime, tz)
-  if (start === null || end === null) return null
-  return { start, end: Math.max(end, start) }
+  if (start === null || end === null || end <= start) return null
+  return { start, end }
 }
 
 export function EventPanel({
@@ -134,7 +136,8 @@ export function EventPanel({
     () => initial(event, draft, tz, writable.find((c) => c.personal)?.id ?? writable[0]?.id ?? "", defaultReminder),
     // A draft's form starts from it once (the panel is keyed per draft); later moves only patch the times below.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [event, tz],
+    // By content: every reload hands over a new object for the same event, which must not wipe unsaved edits.
+    [JSON.stringify(event), tz],
   )
   const formId = React.useId()
   const [f, setF] = React.useState(start)
@@ -229,7 +232,7 @@ export function EventPanel({
 
   const content = (
     <div className="flex h-full min-h-0 flex-col">
-      {event ? <header className="flex min-h-12 items-center gap-1 border-b px-3">
+      {event ? <header className="workspace-toolbar flex gap-1 border-b">
         <span className="text-muted-foreground flex-1 text-xs font-medium">{event ? (editable ? t("Event") : t("Event (view only)")) : t("New event")}</span>
         {event && editable ? (
           <Button variant="ghost" size="icon-sm" aria-label={t("Delete")} onClick={() => void onDelete(event)}>
@@ -287,7 +290,7 @@ export function EventPanel({
               {!f.allDay ? <Input type="time" step={900} aria-label={t("End time")} className={cn(field, "w-28")} value={f.endTime} disabled={!editable} onChange={(e) => set({ endTime: e.target.value })} /> : null}
             </div>
             <label className="flex items-center gap-2 text-xs">
-              <Checkbox checked={f.allDay} disabled={!editable} onCheckedChange={(v) => set({ allDay: !!v, busy: !v })} />
+              <Checkbox checked={f.allDay} disabled={!editable} onCheckedChange={(v) => set(v ? { allDay: true, busy: false } : { allDay: false, busy: true, startTime: "09:00", endTime: "10:00" })} />
               {t("All day")}
             </label>
             {!range ? <p className="text-destructive text-xs">{t("Check the date and time.")}</p> : null}
@@ -340,7 +343,8 @@ export function EventPanel({
           </div>
         </Row>
 
-        <Row icon={Video}>
+        {/* Read-only: empty fields would only show their placeholders, so they're left out. */}
+        {editable || f.url ? <Row icon={Video}>
           <div className="flex items-center gap-1.5">
             <Input type="url" className={field} value={f.url} disabled={!editable} onChange={(e) => set({ url: e.target.value })} placeholder={t("Meeting link")} />
             {event?.url ? (
@@ -351,17 +355,17 @@ export function EventPanel({
               </Button>
             ) : null}
           </div>
-        </Row>
+        </Row> : null}
 
         {event && event.role !== "busy" && appOn("notes") ? <MeetingNotes event={event} /> : null}
 
-        <Row icon={MapPin}>
+        {editable || f.location ? <Row icon={MapPin}>
           <Input className={field} value={f.location} disabled={!editable} onChange={(e) => set({ location: e.target.value })} placeholder={t("Location")} maxLength={500} />
-        </Row>
+        </Row> : null}
 
-        <Row icon={AlignLeft}>
+        {editable || f.description ? <Row icon={AlignLeft}>
           <Textarea value={f.description} disabled={!editable} onChange={(e) => set({ description: e.target.value })} placeholder={t("Description")} rows={4} />
-        </Row>
+        </Row> : null}
 
         <Row icon={Bell}>
           <Select value={String(f.reminder)} onValueChange={(v) => set({ reminder: v === "null" ? null : Number(v) })} disabled={!editable}>
@@ -378,7 +382,8 @@ export function EventPanel({
           </Select>
         </Row>
 
-        <Row icon={CalendarDays}>
+        {/* An invitation from a calendar the viewer can't see has no calendar to name. */}
+        {editable || calendars.some((c) => c.id === f.calendarId) ? <Row icon={CalendarDays}>
           <div className="grid gap-2">
             <Select value={f.calendarId} onValueChange={(calendarId) => set({ calendarId })} disabled={!editable || !writable.length}>
               <SelectTrigger size="sm" aria-label={t("Calendar")} className="w-full">
@@ -398,7 +403,7 @@ export function EventPanel({
               {t("Show me as free")}
             </label>
           </div>
-        </Row>
+        </Row> : null}
 
       </form>
       {editable ? (

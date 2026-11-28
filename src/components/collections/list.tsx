@@ -37,7 +37,7 @@ function groupsOf(f: CollectionField, used: Set<string>, people: Person[], onlyU
   return [...known, ...gone, ...none]
 }
 
-export function RecordList({ collection, records, index, config, people, openId, idOf, selection, onSelection, actions, onOpen, onConfig, onCreate }: {
+export function RecordList({ collection, records, index, config, people, openId, idOf, selection, onSelection, actions, onOpen, onConfig, onDate, onCreate }: {
   collection: Collection
   records: CollectionRecord[]
   index: RecordIndex
@@ -51,6 +51,8 @@ export function RecordList({ collection, records, index, config, people, openId,
   onOpen: (r: CollectionRecord) => void
   onConfig?: (patch: Partial<ViewConfig>) => void
   onCreate?: (title: string, values: Record<string, FieldValue>) => Promise<unknown>
+  /** A row's date clicked: change it there (the row's `data-date-field`). */
+  onDate?: (r: CollectionRecord, fieldId: string, anchor: DOMRect) => void
 }) {
   const fields = collection.fields
   const group = fields.find((f) => f.id === config.group && (f.type === "select" || f.type === "person")) ?? null
@@ -122,7 +124,7 @@ export function RecordList({ collection, records, index, config, people, openId,
     if (f.type === "date") {
       const state = isDueField(f) && !isClosed(fields, r.values) ? dueState(String(v), day) : null
       return (
-        <span key={f.id} className={cn("-mx-1 rounded px-1 tabular-nums", state === "overdue" && "bg-red-500/10 text-red-600 dark:text-red-400", state === "soon" && "bg-amber-500/10 text-amber-700 dark:text-amber-400")}>
+        <span key={f.id} data-date-field={f.id} className={cn("-mx-1 rounded px-1 tabular-nums", onDate && "hover:bg-foreground/[0.06]", state === "overdue" && "bg-red-500/10 text-red-600 dark:text-red-400", state === "soon" && "bg-amber-500/10 text-amber-700 dark:text-amber-400")}>
           {shortDate(String(v))}
           {state ? <span className="sr-only">{state === "overdue" ? t("Overdue") : t("Due soon")}</span> : null}
         </span>
@@ -148,6 +150,8 @@ export function RecordList({ collection, records, index, config, people, openId,
         onClick={(e) => {
           if (e.metaKey || e.ctrlKey) return toggle(r)
           if (e.shiftKey) return range(r)
+          const date = onDate && (e.target as HTMLElement).closest<HTMLElement>("[data-date-field]")
+          if (date) return onDate!(r, date.dataset.dateField!, date.getBoundingClientRect())
           anchor.current = r.id
           if (selection.size) onSelection(new Set())
           onOpen(r)

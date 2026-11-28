@@ -81,7 +81,7 @@ function useCommandPaletteShortcut(
     if (!enabled) return
 
     const onKeyDown = (event: KeyboardEvent) => {
-      if (!(event.metaKey || event.ctrlKey) || event.key.toLowerCase() !== "k") return
+      if (event.defaultPrevented || !(event.metaKey || event.ctrlKey) || event.key.toLowerCase() !== "k") return
       const target = event.target
       if (
         target instanceof HTMLInputElement ||
@@ -91,6 +91,7 @@ function useCommandPaletteShortcut(
       ) return
 
       event.preventDefault()
+      if (event.repeat) return
       openAppSearch(() => onOpenChange((open) => !open))
     }
 

@@ -3,6 +3,9 @@
  * delivery events from Email Service and the every-minute mail tasks.
  */
 import { runRecurrences, sweepSla } from "@/lib/server/collection-planning";
+import { remindDueTasks } from "@/lib/server/crm/tasks";
+import { sweepDeals } from "@/lib/server/crm/automations";
+import { sweepClients } from "@/lib/server/crm/reminders";
 import { refreshGithubLinks } from "@/lib/server/github-links";
 import { handleOrgMail, wakeDueSnoozed } from "@/lib/server/mail/store";
 import { backfillMailBodies } from "@/lib/server/mail/storage";
@@ -62,5 +65,5 @@ export default {
       }
     },
   },
-  crons: { "* * * * *": { wakeDueSnoozed, recoverOutbox, cleanupNativeGarbage, backfillMailBodies, backfillSentRaw, sendEventReminders: () => sendEventReminders(), syncSubscribedCalendars, statusChecks: () => runStatusChecks() }, "41 * * * *": { sweepInboundMail, sendNotificationDigests: () => sendNotificationDigests(), pruneNotifications: () => pruneNotifications(), collectionRecurrences: () => runRecurrences(), collectionSla: () => sweepSla(), githubLinks: refreshGithubLinks, demo: cleanDemoOrgs } },
+  crons: { "* * * * *": { wakeDueSnoozed, recoverOutbox, cleanupNativeGarbage, backfillMailBodies, backfillSentRaw, sendEventReminders: () => sendEventReminders(), syncSubscribedCalendars, statusChecks: () => runStatusChecks(), crmTasks: () => remindDueTasks() }, "41 * * * *": { sweepInboundMail, sendNotificationDigests: () => sendNotificationDigests(), pruneNotifications: () => pruneNotifications(), collectionRecurrences: () => runRecurrences(), collectionSla: () => sweepSla(), githubLinks: refreshGithubLinks, demo: cleanDemoOrgs, crmDeals: () => sweepDeals(), crmClients: () => sweepClients() } },
 } satisfies AppWorker as AppWorker;

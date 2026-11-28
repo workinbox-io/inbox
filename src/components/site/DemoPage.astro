@@ -1,0 +1,53 @@
+---
+/** The demo page's content (pages/demo.astro, pages/pl/demo.astro), in the language of its URL. The POST is lib/server/demo/page.ts. */
+import { lp, siteLocale, tFor } from "@/lib/i18n/site";
+import MarketingLayout from "@/layouts/MarketingLayout.astro";
+import Hero from "@/components/site/Hero.astro";
+import Section from "@/components/site/Section.astro";
+import Features from "@/components/site/Features.astro";
+import Shot from "@/components/site/Shot.astro";
+import DemoForm from "@/components/site/home/DemoForm.astro";
+import Wrapper from "@/components/navy/fundations/containers/Wrapper.astro";
+interface Props {
+  error?: string;
+}
+const locale = siteLocale(Astro.url);
+const t = tFor(locale);
+const { error } = Astro.props;
+const href = (slug: string) => lp(locale, `/${slug}`);
+const story = [
+  { title: t("Mail"), href: href("custom-domain-email"), text: t("The signed Brightloop contract, a client's question in the shared support@ mailbox and a colleague's reply you can take over.") },
+  { title: t("Chat"), href: href("team-chat"), text: t("Campaign channels and DMs with @mentions of files, notes and events. The bell already has a few things for you.") },
+  { title: t("Notes"), href: href("shared-notes"), text: t("Notes from the client call, written live by everyone in the meeting.") },
+  { title: t("Calendar"), href: href("team-calendar"), text: t("This week's meetings, including the campaign kickoff with its meeting note.") },
+  { title: t("Drive"), href: href("shared-drive"), text: t("The campaign brief and the signed contract, ready to attach to an email.") },
+  { title: t("Contacts and collections"), href: href("custom-apps"), text: t("The team's address book, plus Tasks, Deals and Equipment rental lists to change as you like.") },
+];
+const facts = [t("No sign-up and no card: one click and you're in."), t("Mail never leaves the demo: sending is turned off."), t("The workspace and everything in it is deleted after 24 hours.")];
+---
+
+<MarketingLayout title={t("Try the demo")} description={t("Open your own copy of a small team's workspace for a day: mail, chat, notes, calendar, files and contacts, filled with a week of work. No sign-up.")} ink>
+  <Hero label={t("Live demo")}>
+    <Fragment slot="title">{t("See Work Inbox with a team already at work")}</Fragment>
+    <Fragment slot="text"><span role={error ? "alert" : undefined}>{error || t("One click gives you your own copy of a small studio's workspace, filled with a week of work: mail, chat, notes, calendar, files, contacts and lists. It's yours for a day, and no mail leaves it.")}</span></Fragment>
+    <Fragment slot="actions"><DemoForm size="lg" label={t("Open the demo")} /></Fragment>
+  </Hero>
+  <Wrapper variant="standard" class="-mt-8 relative">
+    <Shot name={locale === "pl" ? "mail-thread-pl" : "mail-thread"} alt={t("The demo's inbox: Anna's mail at Acme Studio")} eager />
+  </Wrapper>
+  <Section label={t("What's inside")}>
+    <Fragment slot="title">{t("A week at Acme Studio, already under way")}</Fragment>
+    <Fragment slot="text">{t("You're Anna, an account manager. The studio has just signed Brightloop for its spring campaign, and each app holds a piece of that story.")}</Fragment>
+    <Features slot="full" cols={3} items={story} />
+  </Section>
+  <Section label={t("Good to know")} class="bg-muted">
+    <Fragment slot="title">{t("Nothing to sign up for, nothing left behind")}</Fragment>
+    <ul role="list" class="grid gap-4 text-muted-foreground sm:grid-cols-3">
+      {facts.map((f) => <li class="text-pretty">{f}</li>)}
+    </ul>
+  </Section>
+</MarketingLayout>
+
+<script>
+  import "@/scripts/demo-progress";
+</script>

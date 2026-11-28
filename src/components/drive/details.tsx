@@ -85,7 +85,7 @@ export function DetailsPanel({
   const share = item ? SHARING[item.sharing] : null
   return (
     <aside aria-label={t("Details")} className="flex h-full min-h-0 flex-col">
-      <header className="flex h-12 shrink-0 items-center gap-1 border-b px-3">
+      <header className="workspace-toolbar flex gap-1 border-b">
         <h2 className="min-w-0 flex-1 truncate text-sm font-medium">{item && id ? item.name : selectionCount > 1 ? t("{count} selected", { count: selectionCount }) : t("Details")}</h2>
         {item ? (
           <>

@@ -6,7 +6,7 @@ import { CommandPalette, openAppSearch, useCommandPaletteShortcut, type CommandP
 import { ADMIN_NAV, APP_ACTIONS, APP_HELP, WORKSPACE_NAV } from "@/config/nav"
 import { withoutDisabled } from "@/config/modules"
 import { t } from "@/lib/i18n/panel"
-import { useOpenCommandPalette, usePaletteGroups } from "./app-commands"
+import { PALETTE_LOOK, useOpenCommandPalette, usePaletteGroups } from "./app-commands"
 
 /**
  * The apps' ⌘K: the rail/header button and the palette with the apps and "new" actions. On phones it is also
@@ -58,7 +58,7 @@ export function AppSearch({ compact = false, disabled = [], admin = false }: { c
       >
         {compact ? <Search /> : <LayoutGrid />}
       </Button>
-      <CommandPalette groups={palette.groups} loading={palette.loading} onQueryChange={palette.onQueryChange} onSelect={() => setOpen(false)} open={open} onOpenChange={setOpen} size="wide" placeholder={palette.placeholder ?? t("Search everything…")} />
+      <CommandPalette groups={palette.groups} loading={palette.loading} onQueryChange={palette.onQueryChange} onSelect={() => setOpen(false)} open={open} onOpenChange={setOpen} size="wide" className={PALETTE_LOOK} placeholder={palette.placeholder ?? t("Search everything…")} />
     </>
   )
 }

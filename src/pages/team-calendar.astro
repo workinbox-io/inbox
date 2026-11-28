@@ -15,26 +15,31 @@ export const prerender = true;
   benefits={["See colleagues' busy blocks while you plan.", "Recurring events, reminders and up to three time zones.", "Meeting notes in one click; subscribe Google Calendars in, feed out as .ics."]}
   url="workinbox.io/app/calendar"
   alt="Calendar week view with a weekly check-in, a kickoff, a design review and Q4 planning"
+  highlights={[
+    { label: "Side by side", title: "See your team's week before you book", text: "Lay colleagues' calendars next to yours. Private events show only as busy, and the time everyone has free stands out.", points: ["Up to three time zones side by side", "Pick free slots and copy them as text to send", "Working hours and week start per person"], visual: "cal-team" },
+    { label: "Invitations", title: "Invites anyone can answer from Gmail or Outlook", text: "Invitations go out from your own mailbox. Gmail, Outlook and Apple Mail show Accept and Decline, and the answers come back to the event.", points: ["Colleagues see the event in their calendar, no e-mail needed", "Changes and cancellations are sent too", "Recurring events: this one, this and following, or all"], visual: "cal-invite" },
+    { label: "Meeting notes", title: "Notes for every meeting, one click away", text: "Open an event and start its notes: a shared note for the people in it, linked from the event and back.", points: ["Shared with the attendees from your team", "One note per occurrence of a recurring meeting", "Decisions and to-dos stay with the meeting"], visual: "notes-meeting" },
+  ]}
   features={[
     { title: "Personal and shared", text: "Everyone has a calendar; add shared ones, private, for chosen people or the whole team." },
-    { title: "Colleagues side by side", text: "Overlay a colleague's calendar; private events show only as busy." },
-    { title: "Recurring events", text: "Repeat events and change this one, this and following, or all of them." },
-    { title: "Time zones", text: "Up to three time zones side by side for a team spread across them." },
-    { title: "Free time", text: "Pick free slots in the grid and copy them as text to send." },
-    { title: "Invitations by e-mail", text: "Invite people outside the team; Gmail, Outlook and Apple Mail show Accept and Decline, and answers update the event." },
-    { title: "Reminders", text: "Browser notifications before an event starts." },
+    { title: "Recurring events", text: "Repeat events daily, weekly, monthly or on your own rule." },
+    { title: "Reminders", text: "Browser and phone notifications before an event starts." },
+    { title: "Meeting link", text: "Add a video call link to any event, next to its place and notes." },
     { title: "Google Calendar and .ics", text: "Sync a Google Calendar in (read-only), subscribe to yours from Google, Apple or Outlook, or import an .ics file." },
     { title: "Claude and ChatGPT", text: "List events, find free time and create events from your AI app.", href: "/docs/mcp" },
   ]}
-  notYet="CalDAV sync, two-way Google Calendar sync and booking pages."
+  notYet="CalDAV sync, two-way Google Calendar sync, booking pages and room booking."
   together={[
-    { title: "Meeting notes", text: "One click on an event makes a shared note for the people in it, linked both ways." },
+    { title: "Invitations in your inbox", text: "Invites from Google or Outlook land in Mail, with Accept and Decline on the message." },
     { title: "Invitations from your mailbox", text: "Invites go out from your own address and the answers come back to the event." },
     { title: "The same people", text: "Invited colleagues see the event in their own calendar, no copies or e-mails between you." },
   ]}
   faq={[
     { question: "Can I keep using Google Calendar?", answer: "Yes, side by side: Google's secret iCal address syncs into Work Inbox as a read-only calendar about every 30 minutes, and Work Inbox's .ics link subscribes the other way." },
     { question: "Does it work with CalDAV apps?", answer: "Not yet. Use the web app (it installs on phones and computers), or subscribe to the .ics link from your calendar app." },
+    { question: "Can I add a Zoom or Google Meet link?", answer: "Yes, paste it into the event's meeting link. Work Inbox doesn't create calls itself." },
+    { question: "Are there booking pages like Calendly?", answer: "Not yet. Find free time with your team in the grid, copy the slots as text and send them." },
+    { question: "Can I book meeting rooms?", answer: "Not as rooms. A shared calendar per room works for a small office." },
     { question: "What does it cost?", answer: `Nothing extra: the calendar is on every plan, free for up to ${FREE_PEOPLE} people or when self-hosted.` },
   ]}
 />

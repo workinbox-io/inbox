@@ -4,7 +4,7 @@
  * Tokens: lib/mentions.ts; server: lib/server/mentions.ts.
  */
 import * as React from "react"
-import { CalendarDays, Database, Folder, Hash, Lock, Mail, StickyNote } from "lucide-react"
+import { CalendarDays, Database, Folder, Handshake, Hash, Lock, Mail, StickyNote } from "lucide-react"
 import { UserAvatar } from "@/components/app/user-avatar"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
@@ -21,6 +21,7 @@ const KIND_ICON = {
   thread: { icon: Mail, tone: "bg-indigo-500/12 text-indigo-600 dark:text-indigo-400" },
   channel: { icon: Hash, tone: "bg-emerald-500/12 text-emerald-700 dark:text-emerald-400" },
   record: { icon: Database, tone: "bg-violet-500/12 text-violet-700 dark:text-violet-400" },
+  deal: { icon: Handshake, tone: "bg-rose-500/12 text-rose-700 dark:text-rose-400" },
 } as const
 
 export const KIND_LABEL = (): Record<MentionKind, string> => ({
@@ -32,6 +33,7 @@ export const KIND_LABEL = (): Record<MentionKind, string> => ({
   thread: t("Mail"),
   channel: t("Channels"),
   record: t("Records"),
+  deal: t("Deals"),
 })
 
 /** Avatar for people and contacts, the file's type tile, else the app's icon. `size` in px. */

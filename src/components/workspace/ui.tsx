@@ -120,3 +120,6 @@ export function slideIn(el: HTMLElement | null, dir: number) {
   if (!el || reducedMotion()) return
   el.animate([{ opacity: 0.4, transform: `translateX(${dir * 12}px)` }, { opacity: 1, transform: "none" }], { duration: 200, easing: "ease-out" })
 }
+
+/** A field without a frame until it's hovered or focused (Linear's properties): record panels in Collections and the CRM. */
+export const GHOST_FIELD = "bg-transparent dark:bg-transparent hover:bg-foreground/[0.04] focus-visible:bg-background data-[state=open]:bg-foreground/[0.04] h-8 w-full rounded-md border border-transparent px-2 text-[13px] shadow-none outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/30 disabled:cursor-default disabled:opacity-100"

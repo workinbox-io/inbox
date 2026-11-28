@@ -5,7 +5,7 @@ import { openHref } from "./open";
 import { approximateSunLocation } from "@/lib/calendar/sun";
 import { msg, t } from "@/lib/i18n/panel";
 import { HttpError } from "./api";
-import { adminMailboxes, isAdmin } from "./admin";
+import { adminMailboxes, isAdmin, listStaffAccounts } from "./admin";
 import { adminOverview } from "./analytics";
 import { adminUnreadCount, adminUnreadCounts, getMailboxSettings, listAdminThreads } from "./admin-mail";
 import { listAudit } from "./audit";
@@ -31,6 +31,13 @@ import { env } from "cloudflare:workers";
 import { canManage } from "./roles";
 import { disabledModules } from "./modules";
 import { moduleOfPath } from "@/config/modules";
+import { listDocuments } from "./knowledge";
+import { listPipelines } from "./crm/pipelines";
+import { listDeals } from "./crm/deals";
+import { listCompanies } from "./crm/companies";
+import { getSettings as getCrmSettings, listClients } from "./crm/clients";
+import { isDemoOrg } from "./demo/guard";
+import { demoExamples } from "./demo/knowledge";
 
 export async function appContext(ctx: APIContext, area: PanelArea = "app") {
   const user = ctx.locals.user!;
@@ -98,7 +105,7 @@ export async function appPage(ctx: APIContext, url: URL) {
   if (area === "admin" && !canManage(ctx.locals.role)) return { redirect: "/app/mail" } as const;
   const route = appRoute(path);
   if (!route) {
-    const invalid = /^\/app\/(chat|calendar|notes|contacts|drive|collections)\//.exec(path);
+    const invalid = /^\/app\/(chat|calendar|notes|contacts|drive|collections|knowledge|crm)\//.exec(path);
     if (invalid) return { redirect: `/app/${invalid[1]}` } as const;
     throw new HttpError(404, "Not found");
   }
@@ -181,6 +188,15 @@ export async function appPage(ctx: APIContext, url: URL) {
       return { context, screen, title: current?.name ?? t("Collections"), props: { ...common, collections, collectionId: current?.id ?? null, records: list.records, hasMore: list.hasMore, views, userId: user.id,
         people: people.map(({ id, name, email }) => ({ id, name, email })) } };
     }
+    case "knowledge":
+      return { context, screen, title: t("Knowledge"), props: { ...common, documents: await listDocuments(orgId), examples: (await isDemoOrg(orgId)) ? await demoExamples(orgId) : [] } };
+    case "crm": {
+      const pipelines = await listPipelines(orgId);
+      const pipeline = pipelines.find((p) => p.id === url.searchParams.get("pipeline")) ?? pipelines[0]!;
+      const [deals, companies, people, clients, settings] = await Promise.all([listDeals(orgId, { pipelineId: pipeline.id, status: "all", limit: 1000 }), listCompanies(orgId), notePeople(orgId), listClients(orgId), getCrmSettings(orgId)]);
+      return { context, screen, title: t("CRM"), props: { ...common, pipelines, pipelineId: pipeline.id, deals, companies, clients, templates: settings.templates, userId: user.id,
+        people: people.map(({ id, name, email }) => ({ id, name, email })) } };
+    }
     case "billing": {
       const [usage, sub] = await Promise.all([getOrgUsage(orgId), getSubscription(orgId)]);
       return { context, screen, title: t("Billing"), props: { usage, status: sub?.status ?? "trialing", trialEndsAt: sub?.trialEndsAt?.toISOString(),
@@ -195,6 +211,8 @@ export async function appPage(ctx: APIContext, url: URL) {
       return { context, screen, title: t("Settings"), props: { canManage: manager } };
     case "staff":
       return { context, screen, title: t("Analytics"), props: { data: await adminOverview() } };
+    case "staff-accounts":
+      return { context, screen, title: t("Accounts"), props: await listStaffAccounts(url.searchParams.get("page")) };
     case "staff-mail": {
       const mailboxes = adminMailboxes();
       const [list, unread, signatures] = await Promise.all([listAdminThreads({ mailboxes, folder: "inbox" }), adminUnreadCounts(mailboxes), getMailboxSettings(mailboxes)]);

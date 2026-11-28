@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>⌘K: warianty</title>
+<link href="https://api.fontshare.com/v2/css?f[]=switzer@400,500,600&display=swap" rel="stylesheet">
+<style>
+  :root { --bg: oklch(98% 0.008 280); --ink: oklch(25% 0.06 268); --muted: oklch(50% 0.03 268); --line: oklch(90% 0.015 280);
+    --primary: oklch(52% 0.22 268); --lilac: oklch(91% 0.045 280); --card: #fff; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 Switzer, system-ui, sans-serif; }
+  main { max-width: 1200px; margin: 0 auto; padding: 48px 16px 96px; }
+  h1, h2 { font-weight: 500; margin: 0; } h1 { font-size: 32px; } h2 { font-size: 20px; margin-top: 56px; }
+  p.note { color: var(--muted); margin: 6px 0 20px; max-width: 70ch; }
+  .pair { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); }
+  figure { margin: 0; } figcaption { font-size: 13px; color: var(--muted); margin-top: 6px; }
+  figure img { width: 100%; display: block; border: 1px solid var(--line); }
+  /* Faux palettes */
+  .pal { background: var(--card); border: 1px solid var(--line); box-shadow: 0 1px 2px rgba(20,25,60,.06), 0 24px 60px -20px rgba(20,25,60,.35); max-width: 560px; }
+  .pal .in { display: flex; align-items: center; gap: 10px; height: 56px; padding: 0 16px; border-bottom: 1px solid var(--line); color: var(--muted); }
+  .pal .h { font-size: 12px; color: var(--muted); padding: 12px 16px 4px; }
+  .pal .r { display: flex; align-items: center; gap: 12px; padding: 6px 16px; font-size: 14px; }
+  .pal .t { width: 28px; height: 28px; display: grid; place-items: center; background: color-mix(in oklch, var(--primary) 10%, transparent); color: var(--primary); font-size: 13px; }
+  .pal .r .s { margin-left: auto; font-size: 12px; color: var(--muted); }
+  .pal .f { display: flex; gap: 14px; border-top: 1px solid var(--line); padding: 10px 16px; font-size: 12px; color: var(--muted); }
+  kbd { border: 1px solid var(--line); padding: 0 5px; font: inherit; font-size: 11px; background: #fff; }
+  .a .on { background: color-mix(in oklch, var(--primary) 8%, transparent); box-shadow: inset 2px 0 0 var(--primary); }
+  .b .t { background: var(--lilac); } .b .r { border-top: 1px solid var(--line); padding: 9px 16px; } .b .h { text-transform: none; font-weight: 500; color: var(--ink); padding-top: 16px; }
+  .b .on { background: var(--lilac); } .b .on .s { color: var(--primary); }
+  .c .on { background: var(--primary); color: #fff; } .c .on .t { background: rgba(255,255,255,.18); color: #fff; } .c .on .s { color: #fff; }
+  .c .in { font-size: 18px; height: 64px; color: var(--ink); }
+</style>
+</head>
+<body>
+<main>
+  <h1>⌘K w stylu strony marketingowej</h1>
+  <p class="note">Zrzuty z <code>localhost:4321/app/mail</code> jako Anna. „Po” to wariant A, który jest teraz w kodzie (<code>PALETTE_LOOK</code> w <code>app-commands.tsx</code>).</p>
+
+  <h2>Przed i po</h2>
+  <p class="note">Puste okno, kursor na drugim wierszu.</p>
+  <div class="pair">
+    <figure><img src="before.png" alt="Paleta przed zmianą"><figcaption>Przed: zaokrąglona, mocny cień, ikony w ramkach</figcaption></figure>
+    <figure><img src="after.png" alt="Paleta po zmianie"><figcaption>Po (A): kwadratowa, linie, kafelki w akcencie, pasek przy aktywnym wierszu</figcaption></figure>
+  </div>
+  <p class="note" style="margin-top:20px">Wyniki wyszukiwania „brig”.</p>
+  <div class="pair">
+    <figure><img src="before-q.png" alt="Wyniki przed zmianą"><figcaption>Przed</figcaption></figure>
+    <figure><img src="after-q.png" alt="Wyniki po zmianie"><figcaption>Po (A)</figcaption></figure>
+  </div>
+
+  <h2>Klawiatura</h2>
+  <p class="note">„ca”, potem strzałka w dół sześć razy i raz w górę. Wyniki z innych aplikacji (pliki, notatki…) przychodzą chwilę po wpisaniu i lądują teraz pod Navigate/Actions, więc wiersz, na którym jesteś, nie ucieka w dół listy.</p>
+  <div class="pair">
+    <figure><img src="after-ca.png" alt="Nawigacja strzałkami po wynikach"><figcaption>Strzałki idą wiersz po wierszu: Calendar → Chat → Contacts → Documentation → plik → notatka</figcaption></figure>
+  </div>
+
+  <h2>Warianty</h2>
+  <p class="note">Te same wiersze w trzech wersjach. A jest wdrożony, B i C to propozycje.</p>
+  <div class="pair">
+    <figure><div class="pal a">
+      <div class="in">⌕ Szukaj wszędzie…</div><div class="h">Navigate</div>
+      <div class="r"><span class="t">✉</span>Mail<span class="s">Aplikacja</span></div>
+      <div class="r on"><span class="t">💬</span>Chat<span class="s">Aplikacja</span></div>
+      <div class="r"><span class="t">▦</span>Calendar<span class="s">Aplikacja</span></div>
+      <div class="f"><span><kbd>↵</kbd> Select</span><span><kbd>esc</kbd> Close</span></div>
+    </div><figcaption>A, wdrożony: delikatny akcent i pasek przy krawędzi</figcaption></figure>
+
+    <figure><div class="pal b">
+      <div class="in">⌕ Szukaj wszędzie…</div><div class="h">Navigate</div>
+      <div class="r"><span class="t">✉</span>Mail<span class="s">Aplikacja</span></div>
+      <div class="r on"><span class="t">💬</span>Chat<span class="s">↵</span></div>
+      <div class="r"><span class="t">▦</span>Calendar<span class="s">Aplikacja</span></div>
+      <div class="f"><span><kbd>↵</kbd> Select</span><span><kbd>esc</kbd> Close</span></div>
+    </div><figcaption>B: lista jak na stronie, linie między wierszami, liliowe kafelki i zaznaczenie (lilac trzeba dodać do tokenów aplikacji)</figcaption></figure>
+
+    <figure><div class="pal c">
+      <div class="in">⌕ Szukaj wszędzie…</div><div class="h">Navigate</div>
+      <div class="r"><span class="t">✉</span>Mail<span class="s">Aplikacja</span></div>
+      <div class="r on"><span class="t">💬</span>Chat<span class="s">↵</span></div>
+      <div class="r"><span class="t">▦</span>Calendar<span class="s">Aplikacja</span></div>
+      <div class="f"><span><kbd>↵</kbd> Select</span><span><kbd>esc</kbd> Close</span></div>
+    </div><figcaption>C: mocny akcent, aktywny wiersz w kolorze primary jak przyciski, większe pole wpisywania</figcaption></figure>
+  </div>
+</main>
+</body>
+</html>

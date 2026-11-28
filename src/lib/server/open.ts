@@ -25,6 +25,8 @@ export async function openHref(orgId: string, kind: string, id: string): Promise
       const [r] = await db.select({ collectionId: collectionRecords.collectionId }).from(collectionRecords).where(and(eq(collectionRecords.id, id), eq(collectionRecords.orgId, orgId)));
       return r ? `/app/collections/${r.collectionId}?record=${encodeURIComponent(id)}` : "/app/collections";
     }
+    case "deal":
+      return `/app/crm?deal=${encodeURIComponent(id)}`;
     default:
       return "/app";
   }

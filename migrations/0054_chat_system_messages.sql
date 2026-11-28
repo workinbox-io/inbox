@@ -1,0 +1,1 @@
+ALTER TABLE `chat_messages` ADD `system` integer DEFAULT false NOT NULL;
