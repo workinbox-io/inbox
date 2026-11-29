@@ -1,8 +1,10 @@
 ---
 /**
  * One app of the workspace as a landing page (pages/custom-domain-email, team-chat, shared-notes, team-calendar,
- * shared-drive, shared-contacts, custom-apps) on Navy's layout: hero, the real screen, what it does, optional
- * comparison, how it works with the other apps, questions. Same parts as pages/shared-mailbox.astro. Claim only what ships.
+ * shared-drive, shared-contacts, custom-apps) on Navy's layout: hero, the app's faux screen, three highlights (text and a
+ * small faux screen, apps/Vignette.astro), the rest of what it does, a comparison with the tools people pick for that job
+ * (config/app-compare.ts; or the suites' rows from compare.ts), how it works with the other apps, questions. Claim only
+ * what ships.
  */
 import MarketingLayout from "@/layouts/MarketingLayout.astro";
 import Hero from "./Hero.astro";
@@ -18,7 +20,11 @@ import Button from "@/components/navy/fundations/elements/Button.astro";
 import ArrowLink from "@/components/navy/fundations/elements/ArrowLink.astro";
 import Wrapper from "@/components/navy/fundations/containers/Wrapper.astro";
 import { APPS } from "@/config/apps";
+import { Sparkles } from "lucide-react";
 import { COMPETITORS, type RowKey } from "@/config/compare";
+import { APP_COMPARE } from "@/config/app-compare";
+import Vignette from "./apps/Vignette.astro";
+import Check from "@/components/navy/fundations/icons/Check.astro";
 import { lp, siteLocale, tFor } from "@/lib/i18n/site";
 
 interface Props {
@@ -33,10 +39,14 @@ interface Props {
   /** The screen's address; kept for the callers, Navy shows the screen without a browser frame. */
   url?: string;
   alt: string;
+  /** The app's three strongest points, each with a faux screen (`visual` = a Vignette name). */
+  highlights?: { label: string; title: string; text: string; points?: string[]; visual: string }[];
+  /** Everything else it does. */
   features: FeatureItem[];
   /** How this app works with the others. */
   together: FeatureItem[];
   faq: { question: string; answer: string }[];
+  /** Rows against the suites (compare.ts); an entry in APP_COMPARE for the slug wins. */
   compare?: RowKey[];
   /** Under the features: what it doesn't do yet. */
   notYet?: string;
@@ -56,12 +66,14 @@ const notYet = props.notYet && t(props.notYet);
 const ledger = (items: FeatureItem[]) => items.map((i) => ({ ...i, title: t(i.title), text: t(i.text), href: i.href && lp(locale, i.href) }));
 const features = ledger(props.features);
 const together = ledger(props.together);
+const highlights = (props.highlights ?? []).map((h) => ({ ...h, label: t(h.label), title: t(h.title), text: t(h.text), points: (h.points ?? []).map((p) => t(p)) }));
+const appTable = APP_COMPARE[slug];
 const faq = props.faq.map((f) => ({ question: t(f.question), answer: t(f.answer) }));
 const app = APPS.find((a) => a.slug === slug)!;
 // Columns that leave no orphan cell on the last row.
 const colsFor = (n: number) => (n % 3 === 0 ? 3 : n % 4 === 0 ? 4 : 2) as 2 | 3 | 4;
 const others = APPS.filter((a) => a.slug !== slug);
-const otherApps = ledger([...others.map((a) => ({ title: a.label, text: a.description, href: `/${a.slug}` })), { title: "AI apps", text: "Claude and ChatGPT read and act across the workspace.", href: "/docs/mcp" }]);
+const otherApps = [...others.map((a) => ({ label: t(a.label), icon: a.icon, href: lp(locale, `/${a.slug}`) })), { label: t("AI apps"), icon: Sparkles, href: lp(locale, "/docs/mcp") }];
 const jsonLd = { "@context": "https://schema.org", "@type": "FAQPage", mainEntity: faq.map((f) => ({ "@type": "Question", name: f.question, acceptedAnswer: { "@type": "Answer", text: f.answer } })) };
 ---
 
@@ -71,6 +83,7 @@ const jsonLd = { "@context": "https://schema.org", "@type": "FAQPage", mainEntit
     <Fragment slot="text">{lead}</Fragment>
     <Fragment slot="actions">
       <Button isLink={true} href="/signup" size="base" variant="accent">{t("Start free")}</Button>
+      <Button isLink={true} href={lp(locale, "/demo")} size="base" variant="muted">{t("Try the demo")}</Button>
       <ArrowLink href="/docs/self-host" tone="default">{t("Self-host for free")}</ArrowLink>
     </Fragment>
     {benefits.length > 0 && <ul class="mt-6 max-w-xl space-y-2 text-inverse-foreground/90">{benefits.map((b) => <li class="flex gap-3 text-pretty"><span aria-hidden="true">·</span><span>{b}</span></li>)}</ul>}
@@ -83,8 +96,26 @@ const jsonLd = { "@context": "https://schema.org", "@type": "FAQPage", mainEntit
     </div>
   </Wrapper>
 
-  <Section>
-    <Fragment slot="title">{t("What it does")}</Fragment>
+  {
+    highlights.length > 0 && (
+      <Wrapper variant="standard" class="w-full py-20 sm:py-24 space-y-20 sm:space-y-28">
+        {highlights.map((h, i) => (
+          <section class="grid grid-cols-1 *:min-w-0 gap-10 items-center lg:grid-cols-12">
+            <div class:list={["lg:col-span-5", i % 2 === 1 && "lg:order-last lg:col-start-8"]}>
+              <Text tag="p" variant="textSM" class="font-medium tracking-wide uppercase text-primary">{h.label}</Text>
+              <Text tag="h2" variant="displaySM" class="mt-3 tracking-tight text-balance text-foreground">{h.title}</Text>
+              <Text tag="p" variant="textBase" class="mt-4 text-muted-foreground text-pretty">{h.text}</Text>
+              {h.points.length > 0 && <ul class="mt-6 space-y-2">{h.points.map((p) => <li class="flex gap-3 text-sm text-foreground text-pretty"><Check size="sm" class="mt-0.5 shrink-0 text-primary" aria-hidden="true" /><span>{p}</span></li>)}</ul>}
+            </div>
+            <div class:list={["lg:col-span-7", i % 2 === 1 && "lg:col-start-1 lg:row-start-1"]}><Vignette name={h.visual} /></div>
+          </section>
+        ))}
+      </Wrapper>
+    )
+  }
+
+  <Section class:list={[highlights.length > 0 && "bg-muted"]}>
+    <Fragment slot="title">{highlights.length > 0 ? t("More in {app}", { app: t(app.label) }) : t("What it does")}</Fragment>
     <div slot="full">
       <Features items={features} cols={3} />
       {notYet && <Text tag="p" variant="textSM" class="mt-6 text-muted-foreground">{t("Not yet:")}{" "}{notYet}</Text>}
@@ -92,8 +123,20 @@ const jsonLd = { "@context": "https://schema.org", "@type": "FAQPage", mainEntit
   </Section>
 
   {
-    compare && (
-      <Section label={t("Compare")} class="bg-muted">
+    appTable ? (
+      <Section label={t("Compare")}>
+        <Fragment slot="title">{t("Next to {names}", { names: appTable.competitors.join(", ") })}</Fragment>
+        <Fragment slot="text">{t("From each vendor's own pages, checked {date}. Where they do more, the table says so.", { date: appTable.checked })}</Fragment>
+        <div slot="full">
+          <ComparisonTable table={appTable} />
+          <details class="mt-6 text-sm text-muted-foreground">
+            <summary class="cursor-pointer">{t("Sources")}</summary>
+            <ul class="mt-2 space-y-1">{appTable.sources.map((u) => <li><a href={u} rel="nofollow noopener" target="_blank" class="underline underline-offset-2">{u.replace(/^https:\/\/(www\.)?/, "")}</a></li>)}</ul>
+          </details>
+        </div>
+      </Section>
+    ) : compare && (
+      <Section label={t("Compare")} class:list={[highlights.length === 0 && "bg-muted"]}>
         <Fragment slot="title">{t("Compared with the big suites")}</Fragment>
         <Fragment slot="text">{t("From each vendor's own pages; the comparison pages link the sources.")}</Fragment>
         <ComparisonTable slot="full" competitors={COMPETITORS.slice(0, 4)} rows={compare} />
@@ -101,12 +144,14 @@ const jsonLd = { "@context": "https://schema.org", "@type": "FAQPage", mainEntit
     )
   }
 
-  <Section>
+  <Section class:list={[highlights.length > 0 && "bg-muted"]}>
     <Fragment slot="title">{t("Part of one workspace")}</Fragment>
     <Fragment slot="text">{t("{app} shares the people and the search of the rest of Work Inbox. One sign-in, one price per person.", { app: t(app.label) })}</Fragment>
     <div slot="full">
       <Features items={together} cols={colsFor(together.length)} cards />
-      <Features items={otherApps} cols={colsFor(otherApps.length)} class="mt-12" />
+      <ul role="list" class="flex flex-wrap gap-2 mt-10">
+        {otherApps.map((a) => <li><a href={a.href} class="inline-flex items-center gap-2 px-4 py-2.5 text-sm border border-border text-foreground transition-colors hover:bg-muted"><a.icon className="size-4 text-primary" aria-hidden="true" />{a.label}</a></li>)}
+      </ul>
     </div>
   </Section>
 

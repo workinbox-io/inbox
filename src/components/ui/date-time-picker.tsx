@@ -1,6 +1,6 @@
 import * as React from "react"
 import { cn } from "cn"
-import { CalendarClockIcon, XIcon } from "@/config/icons"
+import { CalendarClockIcon, CalendarIcon, XIcon } from "@/config/icons"
 
 import { Button } from "@/components/ui/button"
 import { Calendar } from "@/components/ui/calendar"
@@ -15,7 +15,7 @@ export interface DateTimePreset {
 }
 
 /** Monday unless the browser's locale says otherwise (`Intl.Locale#getWeekInfo`, 7 = Sunday). */
-function weekStart(): 0 | 1 | 2 | 3 | 4 | 5 | 6 {
+export function weekStart(): 0 | 1 | 2 | 3 | 4 | 5 | 6 {
   try {
     const locale = new Intl.Locale(navigator.language) as Intl.Locale & { getWeekInfo?: () => { firstDay: number }; weekInfo?: { firstDay: number } }
     const first = locale.getWeekInfo?.().firstDay ?? locale.weekInfo?.firstDay ?? 1
@@ -169,5 +169,117 @@ export function DateTimePicker({
         </Button>
       ) : null}
     </div>
+  )
+}
+
+// ---- A day without a time (collections' date fields, filters, settings): values are `YYYY-MM-DD` ----
+
+const isoOfDate = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
+const dateOfIso = (iso: string | undefined) => {
+  const m = iso ? /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso) : null
+  return m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : undefined
+}
+const addDays = (n: number) => {
+  const d = new Date()
+  d.setHours(0, 0, 0, 0)
+  d.setDate(d.getDate() + n)
+  return isoOfDate(d)
+}
+
+/** "25 Mar" this year, "25 Mar 1995" otherwise, in the app's language. */
+export function formatDay(iso: string) {
+  const d = dateOfIso(iso)
+  if (!d) return iso
+  return d.toLocaleDateString(appLocale(), { day: "numeric", month: "short", ...(d.getFullYear() === new Date().getFullYear() ? {} : { year: "numeric" }) })
+}
+
+export type DayPreset = { label: string; day: string }
+/** Today, tomorrow, next Monday, in a week, in two weeks. */
+export function dayPresets(): DayPreset[] {
+  const toMonday = ((8 - new Date().getDay()) % 7) || 7
+  return [
+    { label: t("Today"), day: addDays(0) },
+    { label: t("Tomorrow"), day: addDays(1) },
+    { label: t("Next Monday"), day: addDays(toMonday) },
+    { label: t("In a week"), day: addDays(7) },
+    { label: t("In two weeks"), day: addDays(14) },
+  ]
+}
+
+/**
+ * A day chooser for a popover: quick days on the left, a month calendar on the right (arrows move, Enter picks),
+ * "Clear" when `onClear` is given and there's a value. Picking calls `onPick` at once.
+ */
+export function DatePanel({ value, onPick, onClear, presets = dayPresets(), min, className }: {
+  value?: string
+  onPick: (iso: string) => void
+  onClear?: () => void
+  presets?: DayPreset[]
+  /** The earliest day that can be picked. */
+  min?: string
+  className?: string
+}) {
+  const selected = dateOfIso(value)
+  const startOfWeek = React.useMemo(weekStart, [])
+  const minDate = dateOfIso(min)
+  const item = "hover:bg-accent focus-visible:ring-ring/50 flex items-center justify-between gap-3 rounded-md px-2 py-1.5 text-left text-[13px] whitespace-nowrap outline-none focus-visible:ring-[3px]"
+  return (
+    <div className={cn("flex flex-col sm:flex-row", className)}>
+      {presets.length || (onClear && value) ? <div className="flex flex-col gap-px border-b p-2 sm:w-48 sm:border-r sm:border-b-0">
+        {presets.filter((p) => !min || p.day >= min).map((p) => (
+          <button key={p.label} type="button" onClick={() => onPick(p.day)} className={item}>
+            {p.label}
+            <span className="text-muted-foreground text-xs tabular-nums" suppressHydrationWarning>{formatDay(p.day)}</span>
+          </button>
+        ))}
+        {onClear && value ? <button type="button" onClick={onClear} className={cn(item, "text-muted-foreground mt-auto")}>{t("Clear")}<XIcon className="size-3.5" /></button> : null}
+      </div> : null}
+      <Calendar
+        mode="single"
+        autoFocus
+        selected={selected}
+        onSelect={(d) => d && onPick(isoOfDate(d))}
+        defaultMonth={selected}
+        weekStartsOn={startOfWeek}
+        disabled={minDate ? { before: minDate } : undefined}
+        className="bg-transparent p-3"
+      />
+    </div>
+  )
+}
+
+/**
+ * A day field: the chosen day (or `placeholder`) on a button that opens `DatePanel` in a popover. `children` replaces
+ * the button (it must take a ref, like a `<button>`). `clearable` offers "Clear", which calls `onChange(null)`.
+ */
+export function DatePicker({ value, onChange, placeholder = t("Pick a date"), clearable, min, disabled, className, align = "start", children, id, "aria-label": ariaLabel }: {
+  value?: string
+  onChange: (iso: string | null) => void
+  placeholder?: string
+  clearable?: boolean
+  min?: string
+  disabled?: boolean
+  className?: string
+  align?: "start" | "center" | "end"
+  children?: React.ReactNode
+  id?: string
+  "aria-label"?: string
+}) {
+  const [open, setOpen] = React.useState(false)
+  const pick = (v: string | null) => (onChange(v), setOpen(false))
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild disabled={disabled}>
+        {children ?? (
+          <Button type="button" id={id} aria-label={ariaLabel} variant="outline" size="sm" disabled={disabled} className={cn("justify-start font-normal tabular-nums", !value && "text-muted-foreground", className)}>
+            <CalendarIcon />
+            <span className="truncate" suppressHydrationWarning>{value ? formatDay(value) : placeholder}</span>
+          </Button>
+        )}
+      </PopoverTrigger>
+      <PopoverContent align={align} collisionPadding={12} className="w-auto max-w-[calc(100vw-1.5rem)] overflow-hidden p-0" onClick={(e) => e.stopPropagation()}>
+        {open ? <DatePanel value={value} min={min} onPick={pick} onClear={clearable ? () => pick(null) : undefined} /> : null}
+      </PopoverContent>
+    </Popover>
   )
 }

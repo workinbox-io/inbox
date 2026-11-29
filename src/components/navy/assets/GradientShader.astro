@@ -2,20 +2,23 @@
 // A slow, grainy WebGL gradient: a navy arch with an ultramarine rim melting
 // into lavender. It hangs from the top, rises from the bottom with `flip`, or
 // runs across the middle as a band with `band`, fading to the page at both edges.
+// `deep` keeps it dark under left-aligned text and brings the colours in only near the bottom (sub-page heroes).
 // Put a CSS gradient behind it as the fallback for no WebGL; reduced motion
 // gets a single still frame.
 interface Props {
   flip?: boolean;
   band?: boolean;
+  deep?: boolean;
   class?: string;
 }
-const { flip = false, band = false, class: className } = Astro.props;
+const { flip = false, band = false, deep = false, class: className } = Astro.props;
 ---
 
 <canvas
   data-gradient-shader
   data-flip={flip ? "true" : undefined}
   data-band={band ? "true" : undefined}
+  data-deep={deep ? "true" : undefined}
   aria-hidden="true"
   class:list={["opacity-0 transition-opacity duration-1000", className]}
 ></canvas>
@@ -31,6 +34,7 @@ const { flip = false, band = false, class: className } = Astro.props;
     uniform float uTime;
     uniform float uFlip;
     uniform float uBand;
+    uniform float uDeepArch;
     uniform vec2 uMouse;
     uniform float uPush;
     uniform vec3 uInk;
@@ -109,7 +113,10 @@ const { flip = false, band = false, class: className } = Astro.props;
       vec2 p = uv + (q - 0.5) * 0.18;
 
       vec2 center = vec2(0.65 + sin(t * 2.0) * 0.05, 0.0);
-      float d = length((p - center) / vec2(1.5, 0.85));
+      // Narrower on wide, short canvases, so the arch keeps the home hero's curve instead of flattening into stripes;
+      // deep stays wide and tall, so the ink reaches the left edge and the rim sits at the bottom
+      vec2 radius = mix(vec2(1.5 * min(1.0, 1.75 * uResolution.y / uResolution.x), 0.85), vec2(2.2, 1.2), uDeepArch);
+      float d = length((p - center) / radius);
 
       vec3 ground = mix(uHaze, uGround, uv.y);
       vec3 color = uInk;
@@ -226,6 +233,7 @@ const { flip = false, band = false, class: className } = Astro.props;
     }
     gl.uniform1f(gl.getUniformLocation(program, "uFlip"), canvas.dataset.flip ? 1 : 0);
     gl.uniform1f(gl.getUniformLocation(program, "uBand"), canvas.dataset.band ? 1 : 0);
+    gl.uniform1f(gl.getUniformLocation(program, "uDeepArch"), canvas.dataset.deep ? 1 : 0);
     const resolution = gl.getUniformLocation(program, "uResolution");
     const mouseUniform = gl.getUniformLocation(program, "uMouse");
     const pushUniform = gl.getUniformLocation(program, "uPush");

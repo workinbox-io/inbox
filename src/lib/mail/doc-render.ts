@@ -12,7 +12,7 @@ const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replac
 const safeUrl = (u: unknown) => (typeof u === "string" && /^(https?:|mailto:)/i.test(u.trim()) ? u.trim() : null);
 
 /** Shown before a mention's title: e-mail clients block remote SVG and many block images, emoji always show. */
-export const KIND_EMOJI: Record<RefKind, string> = { file: "📄", note: "📝", event: "📅", contact: "👤", thread: "✉️", channel: "#", record: "🗂️" };
+export const KIND_EMOJI: Record<RefKind, string> = { file: "📄", note: "📝", event: "📅", contact: "👤", thread: "✉️", channel: "#", record: "🗂️", deal: "🤝" };
 
 /** The mention node's reference, or null for a person. */
 /** `origin` set: only our own public links survive (lib/mentions.ts `ownLink`). */

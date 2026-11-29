@@ -1,5 +1,5 @@
 import * as React from "react"
-import { Building2, Check, Plus } from "lucide-react"
+import { Building2, Check, Plus, ShieldCheck } from "lucide-react"
 import { toast } from "@yusufceng1z/ding-react"
 
 import { authClient } from "@/lib/auth-client"
@@ -14,6 +14,7 @@ import { DropdownMenuItem, DropdownMenuSeparator, DropdownMenuSub, DropdownMenuS
 export interface Workspaces {
   orgs: { id: string; name: string; active: boolean }[]
   canCreateOrg: boolean
+  isAdmin: boolean
 }
 
 const WorkspacesContext = React.createContext<(Workspaces & { create: () => void }) | null>(null)
@@ -43,35 +44,44 @@ export async function switchWorkspace(id: string, name: string) {
   window.location.reload()
 }
 
-/** Account menus' "Workspace" submenu: hidden for people in one workspace who can't make another. */
+/** Workspace switching and staff console access in the account menus. */
 export function WorkspaceMenu() {
   const ws = React.useContext(WorkspacesContext)
-  if (!ws || (ws.orgs.length < 2 && !ws.canCreateOrg)) return null
+  if (!ws) return null
+  const showWorkspaces = ws.orgs.length > 1 || ws.canCreateOrg
+  if (!showWorkspaces && !ws.isAdmin) return null
   const current = ws.orgs.find((o) => o.active)
   return (
     <>
-      <DropdownMenuSub>
-        <DropdownMenuSubTrigger>
-          <Building2 className="text-muted-foreground size-4" />
-          <span className="truncate">{current?.name ?? t("Workspace")}</span>
-        </DropdownMenuSubTrigger>
-        <DropdownMenuSubContent className="max-w-64">
-          {ws.orgs.map((o) => (
-            <DropdownMenuItem key={o.id} onSelect={() => { if (!o.active) void switchWorkspace(o.id, o.name) }}>
-              <Check className={o.active ? "" : "invisible"} />
-              <span className="truncate">{o.name}</span>
-            </DropdownMenuItem>
-          ))}
-          {ws.canCreateOrg && (
-            <>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem onSelect={ws.create}>
-                <Plus /> {t("New workspace…")}
+      {ws.isAdmin && (
+        <DropdownMenuItem asChild>
+          <a href="/staff"><ShieldCheck />{t("Staff console")}</a>
+        </DropdownMenuItem>
+      )}
+      {showWorkspaces && (
+        <DropdownMenuSub>
+          <DropdownMenuSubTrigger>
+            <Building2 className="text-muted-foreground size-4" />
+            <span className="truncate">{current?.name ?? t("Workspace")}</span>
+          </DropdownMenuSubTrigger>
+          <DropdownMenuSubContent className="max-w-64">
+            {ws.orgs.map((o) => (
+              <DropdownMenuItem key={o.id} onSelect={() => { if (!o.active) void switchWorkspace(o.id, o.name) }}>
+                <Check className={o.active ? "" : "invisible"} />
+                <span className="truncate">{o.name}</span>
               </DropdownMenuItem>
-            </>
-          )}
-        </DropdownMenuSubContent>
-      </DropdownMenuSub>
+            ))}
+            {ws.canCreateOrg && (
+              <>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onSelect={ws.create}>
+                  <Plus /> {t("New workspace…")}
+                </DropdownMenuItem>
+              </>
+            )}
+          </DropdownMenuSubContent>
+        </DropdownMenuSub>
+      )}
       <DropdownMenuSeparator />
     </>
   )

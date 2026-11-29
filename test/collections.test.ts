@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { cleanValues, COLLECTION_TEMPLATES, commentAudience, defaultValues, CollectionError, fieldStyle, isClosed, mergeValues, normalizeFields, priorityLevel, sameValue, statusFieldOf, statusKind, TEMPLATE_IDS } from "@/lib/collections/fields";
 import { dueState, isDueField, NONE, positionBetween, spreadPositions } from "@/lib/collections/board";
-import { compareRecords, defaultView, matchesView, normalizeView } from "@/lib/collections/view-config";
+import { compareRecords, defaultSpan, defaultView, matchesView, normalizeView, resolveDay } from "@/lib/collections/view-config";
 import { cycleDaysLeft, cycleOf, cycleRange, nextRun, slaHours, slaState } from "@/lib/collections/settings";
 import { formatId, parseId, prefixFrom } from "@/lib/collections/ids";
 import { CREATED, diffRecord, MERGE_MS, mergesInto } from "@/lib/collections/activity";
@@ -195,6 +195,34 @@ describe("view config", () => {
     expect(ok([{ field: "notes", op: "empty" }])).toBe(false);
     expect(ok([], { status: "Done" }, false)).toBe(false);
     expect(view([{ field: "n", op: "is", value: ["x"] }]).filters).toEqual([]);
+    // Days relative to the day the view is read.
+    expect(ok([{ field: "due", op: "before", value: "today" }])).toBe(true);
+    expect(ok([{ field: "due", op: "after", value: "today-8" }])).toBe(true);
+    expect(ok([{ field: "due", op: "after", value: "today-7" }])).toBe(false);
+    expect(view([{ field: "due", op: "before", value: "tomorrow" }]).filters).toEqual([]);
+  });
+});
+
+describe("relative days and the timeline's span", () => {
+  it("resolves today±N", () => {
+    expect(resolveDay("today", "2026-11-30")).toBe("2026-11-30");
+    expect(resolveDay("today+2", "2026-11-30")).toBe("2026-12-02");
+    expect(resolveDay("today-30", "2026-03-01")).toBe("2026-01-30");
+    expect(resolveDay("2026-01-01", "2026-11-30")).toBe("2026-01-01");
+    expect(resolveDay("next week", "2026-11-30")).toBeNull();
+  });
+  it("guesses an end field so bars aren't one day long", () => {
+    const projects = normalizeFields(COLLECTION_TEMPLATES.roadmap.fields);
+    const start = projects.find((f) => f.name === "Start")!.id;
+    const end = projects.find((f) => f.name === "Target date")!.id;
+    expect(defaultSpan(projects)).toEqual({ start, end });
+    expect(defaultView(projects).end).toBe(end);
+    const due = normalizeFields([{ name: "Due", type: "date" }, { name: "Started", type: "date" }]);
+    expect(defaultSpan(due)).toEqual({ start: due[1]!.id, end: due[0]!.id });
+    expect(defaultSpan(normalizeFields([{ name: "Due", type: "date" }])).end).toBeNull();
+    // A stored view that never chose keeps the guess; one that chose "Same day" keeps that.
+    expect(normalizeView({ layout: "timeline" }, projects).end).toBe(end);
+    expect(normalizeView({ layout: "timeline", end: null }, projects).end).toBeNull();
   });
 });
 

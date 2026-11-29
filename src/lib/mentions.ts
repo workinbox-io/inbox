@@ -4,7 +4,7 @@
  * Stored as `<@kind:id|Title>` or `<@kind:id|Title|https://…/s/token>` when the sender made a link for people
  * without access. People stay `<@userId>` (lib/chat/format.ts). Pure, tested in test/mentions.test.ts.
  */
-export const REF_KINDS = ["file", "note", "event", "contact", "thread", "channel", "record"] as const;
+export const REF_KINDS = ["file", "note", "event", "contact", "thread", "channel", "record", "deal"] as const;
 export type RefKind = (typeof REF_KINDS)[number];
 export type MentionKind = RefKind | "person";
 

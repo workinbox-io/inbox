@@ -8,10 +8,11 @@ import type { McpModule } from "./define";
 import { mailModule } from "./mail";
 import { notesModule } from "./notes";
 import { contactsModule } from "./contacts";
+import { crmModule } from "./crm";
 import { driveModule } from "./drive";
 import { calendarModule } from "./calendar";
 import { chatModule } from "./chat";
 import { workspaceModule } from "./workspace";
 import { collectionsModule } from "./collections";
 
-export const appModules: McpModule[] = [mailModule, notesModule, contactsModule, driveModule, calendarModule, chatModule, collectionsModule, workspaceModule];
+export const appModules: McpModule[] = [mailModule, notesModule, contactsModule, driveModule, calendarModule, chatModule, collectionsModule, crmModule, workspaceModule];

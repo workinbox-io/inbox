@@ -18,11 +18,11 @@ export const ADMIN_SETTINGS = {
 } as const
 export type AdminSettingsPage = keyof typeof ADMIN_SETTINGS
 
-export const APP_SCREENS = ["mail", "external-mail", "chat", "calendar", "notes", "contacts", "drive", "collections", "change-password", "recovery-email", "overview", "billing", "admin-settings", "settings", "staff", "staff-mail"] as const
+export const APP_SCREENS = ["mail", "external-mail", "chat", "calendar", "notes", "contacts", "drive", "collections", "knowledge", "crm", "change-password", "recovery-email", "overview", "billing", "admin-settings", "settings", "staff", "staff-accounts", "staff-mail"] as const
 export type AppScreen = (typeof APP_SCREENS)[number]
 
 const UUID = /^[0-9a-f-]{36}$/
-const WORKSPACE = new Set(["chat", "calendar", "notes", "contacts", "drive", "collections"])
+const WORKSPACE = new Set(["chat", "calendar", "notes", "contacts", "drive", "collections", "knowledge", "crm"])
 const SINGLE = new Set(["mail", "change-password", "recovery-email"])
 
 export function panelArea(pathname: string): PanelArea | null {
@@ -41,6 +41,7 @@ export function appRoute(pathname: string): { screen: AppScreen; id: string | nu
   const admin = /^\/admin\/([^/]+)$/.exec(path)
   if (admin) return Object.hasOwn(ADMIN_SETTINGS, admin[1]!) ? { screen: "admin-settings", id: admin[1]! } : null
   if (path === "/staff") return { screen: "staff", id: null }
+  if (path === "/staff/accounts") return { screen: "staff-accounts", id: null }
   if (path === "/staff/mail") return { screen: "staff-mail", id: null }
   const external = /^\/app\/mail\/external\/([a-zA-Z0-9_-]{1,128})$/.exec(path)
   if (external) return { screen: "external-mail", id: external[1]! }

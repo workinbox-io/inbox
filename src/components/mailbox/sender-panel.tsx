@@ -3,6 +3,8 @@ import { AtSign, BookUser, Building2, CalendarClock, Copy, Inbox, Mail, Messages
 import { toast } from "@yusufceng1z/ding-react"
 
 import { UserAvatar } from "@/components/app/user-avatar"
+import { SenderDeals } from "@/components/crm/sender-deals"
+import { appOn } from "@/config/modules"
 import { api } from "@/lib/api-client"
 import { t, tp } from "@/lib/i18n/panel"
 import { shortDate } from "./message-view"
@@ -91,6 +93,8 @@ export function SenderPanel({ detail, multipleMailboxes, onOpen, onCompose }: { 
           )}
         </li>
       </ul>
+
+      {appOn("crm") ? <SenderDeals email={thread.contactEmail} name={thread.contactName ?? null} subject={thread.subject} /> : null}
 
       <div className="grid gap-1">
         <h2 className="text-muted-foreground px-2 text-xs font-medium">{t("Other threads")}</h2>

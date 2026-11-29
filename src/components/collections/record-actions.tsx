@@ -6,6 +6,7 @@
  */
 import { Check, Copy, ExternalLink, Eye, FileStack, GitBranch, Hash, IterationCw, Link2, Network, Repeat, Trash2, UserX } from "lucide-react"
 import { toast } from "@yusufceng1z/ding-react"
+import { dayPresets, formatDay } from "@/components/ui/date-time-picker"
 import { cleanActions, type MenuAction } from "@/components/workspace/action-menu"
 import type { CollectionField, FieldValue } from "@/lib/collections/fields"
 import { t, tp } from "@/lib/i18n/panel"
@@ -43,7 +44,7 @@ const shared = (targets: CollectionRecord[], id: string) => {
 
 export type CycleOption = { n: number; label: string }
 
-export function recordActions({ targets, fields, people, canEdit, idOf, onOpen, onPeek, onPatch, onToggleLabel, onDelete, cycles, onCycle, onParent, onRepeat, onTemplate }: {
+export function recordActions({ targets, fields, people, canEdit, idOf, onOpen, onPeek, onPatch, onPickDate, onToggleLabel, onDelete, cycles, onCycle, onParent, onRepeat, onTemplate }: {
   targets: CollectionRecord[]
   fields: CollectionField[]
   people: Person[]
@@ -53,6 +54,8 @@ export function recordActions({ targets, fields, people, canEdit, idOf, onOpen, 
   onOpen: (r: CollectionRecord) => void
   onPeek?: (r: CollectionRecord) => void
   onPatch: (targets: CollectionRecord[], values: Record<string, FieldValue | null>) => void
+  /** "Pick a date…" in a date field's menu: the day chooser for the targets. */
+  onPickDate?: (targets: CollectionRecord[], field: CollectionField) => void
   /** A label on or off for every target (on unless all have it). */
   onToggleLabel?: (targets: CollectionRecord[], field: CollectionField, label: string) => void
   onDelete: (targets: CollectionRecord[]) => void | Promise<void>
@@ -67,9 +70,19 @@ export function recordActions({ targets, fields, people, canEdit, idOf, onOpen, 
   const set = (f: CollectionField, v: FieldValue | null) => () => onPatch(targets, { [f.id]: v })
   const fieldMenus: MenuAction[] = canEdit
     ? fields
-        .filter((f) => f.type === "select" || f.type === "person" || f.type === "multiselect")
+        .filter((f) => f.type === "select" || f.type === "person" || f.type === "multiselect" || f.type === "date")
         .map((f) => {
           const now = shared(targets, f.id)
+          if (f.type === "date")
+            return {
+              label: f.name, icon: FIELD_ICON[f.type],
+              items: [
+                ...dayPresets().map((p) => ({ label: `${p.label} · ${formatDay(p.day)}`, icon: now === p.day ? Check : undefined, onSelect: set(f, p.day) })),
+                ...(onPickDate ? [{ label: t("Pick a date…"), onSelect: () => onPickDate(targets, f) }] : []),
+                { separator: true },
+                { label: t("Empty"), onSelect: set(f, null) },
+              ],
+            }
           if (f.type === "multiselect") {
             const all = (o: string) => targets.every((r) => Array.isArray(r.values[f.id]) && (r.values[f.id] as string[]).includes(o))
             return { label: f.name, icon: FIELD_ICON[f.type], items: [...(f.options ?? []).map((o) => ({ label: o, icon: all(o) ? Check : undefined, onSelect: () => onToggleLabel?.(targets, f, o) })), { separator: true }, { label: t("No labels"), onSelect: set(f, null) }] }

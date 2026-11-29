@@ -351,6 +351,41 @@
       "when": 1795523493555,
       "tag": "0049_signature_layout",
       "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "6",
+      "when": 1795776525365,
+      "tag": "0050_knowledge_base",
+      "breakpoints": true
+    },
+    {
+      "idx": 51,
+      "version": "6",
+      "when": 1795804457087,
+      "tag": "0051_crm",
+      "breakpoints": true
+    },
+    {
+      "idx": 52,
+      "version": "6",
+      "when": 1795809019783,
+      "tag": "0052_crm_clients",
+      "breakpoints": true
+    },
+    {
+      "idx": 53,
+      "version": "6",
+      "when": 1795809089802,
+      "tag": "0053_crm_client_activity",
+      "breakpoints": true
+    },
+    {
+      "idx": 54,
+      "version": "6",
+      "when": 1795809443762,
+      "tag": "0054_chat_system_messages",
+      "breakpoints": true
     }
   ]
 }

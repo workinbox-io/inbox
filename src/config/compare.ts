@@ -14,11 +14,11 @@ export interface Cell {
   text: string;
   status: CellStatus;
 }
-const yes = (text: string): Cell => ({ text, status: "yes" });
-const partial = (text: string): Cell => ({ text, status: "partial" });
-const no = (text: string): Cell => ({ text, status: "no" });
-const soon = (text: string): Cell => ({ text, status: "soon" });
-const info = (text: string): Cell => ({ text, status: "info" });
+export const yes = (text: string): Cell => ({ text, status: "yes" });
+export const partial = (text: string): Cell => ({ text, status: "partial" });
+export const no = (text: string): Cell => ({ text, status: "no" });
+export const soon = (text: string): Cell => ({ text, status: "soon" });
+export const info = (text: string): Cell => ({ text, status: "info" });
 
 export type RowKey = "price" | "trial" | "shared" | "aliases" | "notes" | "selfHost" | "imap" | "ai" | "suite" | "lists";
 

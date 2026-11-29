@@ -51,6 +51,27 @@ export function useAppCommands(source: AppCommandSource) {
   }, [])
 }
 
+/**
+ * The ⌘K palettes in the marketing site's look (Navy): square, hairlines, a soft lifted shadow, tinted square icon
+ * tiles, the accent on the active row. Passed as `className` so the template's `components/ui` stays as it is.
+ */
+export const PALETTE_LOOK = [
+  "rounded-none border-border shadow-[0_1px_2px_rgba(20,25,60,.06),0_24px_60px_-20px_rgba(20,25,60,.35)]",
+  "**:data-[slot=command-input-wrapper]:h-12 **:data-[slot=command-input-wrapper]:px-4",
+  "[&_[cmdk-group-heading]]:px-3 [&_[cmdk-group-heading]]:pt-2 [&_[cmdk-group-heading]]:pb-1",
+  "**:data-[slot=command-separator]:mx-0",
+  // `!`: CommandDialog's own `[&_[cmdk-item]]:py-3` would win otherwise.
+  "**:data-[slot=command-item]:rounded-none **:data-[slot=command-item]:px-3 **:data-[slot=command-item]:py-1! **:data-[slot=command-item]:gap-2.5!",
+  "[&_[data-slot=command-item]>span:first-child:not(:last-child)]:size-6",
+  "**:data-[slot=command-item]:data-[selected=true]:bg-primary/8 **:data-[slot=command-item]:data-[selected=true]:shadow-[inset_2px_0_0_var(--primary)]",
+  // The icon tile: no border, square, tinted with the accent.
+  "[&_[data-slot=command-item]>span:first-child:not(:last-child)]:rounded-none [&_[data-slot=command-item]>span:first-child:not(:last-child)]:border-0",
+  "[&_[data-slot=command-item]>span:first-child:not(:last-child)]:bg-primary/10 [&_[data-slot=command-item]>span:first-child:not(:last-child)]:text-primary",
+  "[&_[data-slot=command-item]>span:first-child:not(:last-child)_svg]:text-primary",
+  "**:data-[slot=command-footer]:bg-transparent **:data-[slot=command-footer]:px-4",
+  "**:data-[slot=command-kbd]:rounded-none **:data-[slot=command-kbd]:shadow-none",
+].join(" ")
+
 /** Results from every app (the @ picker's search), grouped by kind. People are left out: they have no page to open. */
 function everythingGroups(results: Mentionable[]): CommandPaletteGroup[] {
   const labels = KIND_LABEL()
@@ -73,7 +94,10 @@ function everythingGroups(results: Mentionable[]): CommandPaletteGroup[] {
   return [...byKind.values()]
 }
 
-/** For the palettes: the app's groups (made from the typed text), then results from every app, then the shared ones. */
+/**
+ * For the palettes: the app's groups (made from the typed text), the shared ones, then results from every app. The
+ * results arrive a moment after typing, so they go last: above, they would push the row the arrow keys are on down.
+ */
 export function usePaletteGroups(shared: CommandPaletteGroup[], open: boolean) {
   const source = React.useSyncExternalStore(
     (l) => {
@@ -89,6 +113,6 @@ export function usePaletteGroups(shared: CommandPaletteGroup[], open: boolean) {
   }, [open])
   const { results, loading } = useMentionLookup(open && query.trim().length >= 2 ? query.trim() : null)
   const own = open && source ? source.groups(query).filter((g) => g.items.length) : []
-  const groups = open ? [...own, ...everythingGroups(results), ...shared] : shared
+  const groups = open ? [...own, ...shared, ...everythingGroups(results)] : shared
   return { groups, onQueryChange: setQuery, placeholder: source?.placeholder, loading: open && loading }
 }

@@ -1,0 +1,89 @@
+---
+/**
+ * A public CRM lead form (lib/server/crm/forms.ts): name, e-mail, company, phone, message → a contact and a deal.
+ * Shown in the company's colours and logo (its signature brand, lib/server/mail/admin.ts). No sign-in, never indexed;
+ * `?embed=1` drops the page around it for the iframe on a company's site. Limited per IP and form.
+ */
+import { t } from "@/lib/i18n/panel";
+import BaseLayout from "@/layouts/BaseLayout.astro";
+import { siteConfig } from "@/config/site";
+import { clientIp } from "@/lib/server/api";
+import { readLead } from "@/lib/crm/forms";
+import { openForm, submitLead } from "@/lib/server/crm/forms";
+import { getSignatureBrand } from "@/lib/server/mail/admin";
+import { env } from "cloudflare:workers";
+
+const token = Astro.params.token!;
+const embed = Astro.url.searchParams.has("embed");
+const form = await openForm(token);
+const brand = form ? await getSignatureBrand(form.orgId) : null;
+const accent = brand?.color && /^#[0-9a-f]{6}$/i.test(brand.color) ? brand.color : "#2f3bd6";
+const company = brand?.company || "";
+let state: "form" | "sent" | "email" | "limited" = "form";
+let values = { name: "", email: "", company: "", phone: "", message: "" };
+
+if (!form) Astro.response.status = 404;
+else if (Astro.request.method === "POST") {
+  const [byIp, byForm] = await Promise.all([
+    env.AUTH_RATE_LIMIT.limit({ key: `lead-form:${clientIp(Astro.request) || "unknown"}` }),
+    env.AUTH_RATE_LIMIT.limit({ key: `lead-form-token:${token}` }),
+  ]);
+  const data = await Astro.request.formData();
+  values = { name: String(data.get("name") ?? ""), email: String(data.get("email") ?? ""), company: String(data.get("company") ?? ""), phone: String(data.get("phone") ?? ""), message: String(data.get("message") ?? "") };
+  const read = readLead(data);
+  if (!byIp.success || !byForm.success) state = "limited";
+  else if ("lead" in read) (await submitLead(form, read.lead), (state = "sent"));
+  // A bot gets the same thank-you as a person, so it learns nothing.
+  else state = read.error === "bot" ? "sent" : "email";
+}
+const field = "grid gap-1.5 text-sm font-medium";
+const input = "h-10 rounded-lg border border-black/10 bg-white px-3 text-sm font-normal text-neutral-900 outline-none transition focus:border-[var(--accent)] focus:ring-4 focus:ring-[color-mix(in_oklab,var(--accent)_18%,transparent)] dark:border-white/15 dark:bg-neutral-900 dark:text-neutral-100";
+---
+
+<BaseLayout title={form?.name ?? t("Contact form")} noindex lang={Astro.locals.locale} words={false}>
+  <div style={`--accent:${accent}`} class:list={["mx-auto flex w-full max-w-lg flex-col gap-6 px-4", embed ? "py-3" : "min-h-svh justify-center py-10"]}>
+    {!form ? (
+      <div class="grid gap-2 text-center">
+        <h1 class="text-xl font-semibold">{t("This form isn't available")}</h1>
+        <p class="text-muted-foreground text-sm">{t("It may have been turned off or removed.")}</p>
+      </div>
+    ) : (
+      <div class:list={["grid gap-6", !embed && "bg-card rounded-2xl p-6 shadow-sm ring-1 ring-black/5 sm:p-8 dark:ring-white/10"]}>
+        <header class="flex items-center gap-3">
+          {brand?.logoUrl ? <img src={brand.logoUrl} alt={company} class="h-9 max-w-32 object-contain" /> : (
+            <span class="grid size-9 place-items-center rounded-lg text-sm font-semibold text-white" style="background:var(--accent)">{(company || form.name).slice(0, 1).toUpperCase()}</span>
+          )}
+          <div class="grid min-w-0">
+            <h1 class="truncate text-lg font-semibold tracking-tight">{form.name}</h1>
+            {company ? <p class="text-muted-foreground truncate text-sm">{company}</p> : null}
+          </div>
+        </header>
+        {state === "sent" ? (
+          <div class="grid justify-items-center gap-3 py-8 text-center" role="status">
+            <span class="grid size-12 place-items-center rounded-full text-white" style="background:var(--accent)">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="size-6" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" stroke-linecap="round" stroke-linejoin="round" /></svg>
+            </span>
+            <h2 class="text-lg font-semibold">{t("Thank you")}</h2>
+            <p class="text-muted-foreground max-w-sm text-sm">{form.thanks || t("We got your message and will get back to you soon.")}</p>
+          </div>
+        ) : (
+          <form method="post" class="grid gap-4">
+            {state === "email" && <p role="alert" class="rounded-lg bg-red-500/10 px-3 py-2 text-sm text-red-700 dark:text-red-300">{t("Enter a valid e-mail address")}</p>}
+            {state === "limited" && <p role="alert" class="rounded-lg bg-amber-500/10 px-3 py-2 text-sm text-amber-800 dark:text-amber-300">{t("Too many attempts. Try again later.")}</p>}
+            <div class="grid gap-4 sm:grid-cols-2">
+              <label class={field}>{t("Name")}<input name="name" autocomplete="name" maxlength="200" value={values.name} class={input} /></label>
+              <label class={field}>{t("E-mail")} <input name="email" type="email" required autocomplete="email" maxlength="254" value={values.email} aria-invalid={state === "email" ? "true" : undefined} class={input} /></label>
+              <label class={field}>{t("Company")}<input name="company" autocomplete="organization" maxlength="200" value={values.company} class={input} /></label>
+              <label class={field}>{t("Phone")}<input name="phone" type="tel" autocomplete="tel" maxlength="60" value={values.phone} class={input} /></label>
+            </div>
+            <label class={field}>{t("How can we help?")}<textarea name="message" rows="4" maxlength="5000" class={`${input} h-auto resize-y py-2.5`}>{values.message}</textarea></label>
+            <input name="website" tabindex="-1" autocomplete="off" aria-hidden="true" class="absolute -left-[9999px]" />
+            <button class="h-11 rounded-lg text-sm font-semibold text-white transition hover:brightness-110 focus-visible:ring-4 focus-visible:ring-[color-mix(in_oklab,var(--accent)_30%,transparent)] focus-visible:outline-none" style="background:var(--accent)">{t("Send")}</button>
+            <p class="text-muted-foreground text-center text-xs">{t("Your details are only used to reply to you.")}</p>
+          </form>
+        )}
+      </div>
+    )}
+    {!embed && form ? <p class="text-muted-foreground text-center text-xs">{t("Sent with {app}", { app: siteConfig.name })}</p> : null}
+  </div>
+</BaseLayout>

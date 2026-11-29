@@ -11,6 +11,7 @@ import { previewKind } from "@/lib/drive/access"
 import { t } from "@/lib/i18n/panel"
 import { formatBytes } from "@/lib/uploads"
 import { cn } from "@/lib/utils"
+import { findPassage } from "@/lib/passage"
 
 export interface ViewerFile {
   /** Unique within the list. */
@@ -22,6 +23,8 @@ export interface ViewerFile {
   url: string
   /** Saved instead (defaults to `url` with the download attribute). */
   downloadUrl?: string
+  /** A passage to mark and scroll to in text (a knowledge base source); PDFs get it as `#search=`. */
+  highlight?: string
 }
 
 const ZOOMS = [1, 1.5, 2, 3, 4]
@@ -89,8 +92,18 @@ function ChromeButton({ label, onClick, children, className, href, download }: {
   )
 }
 
-function TextPage({ url, csv }: { url: string; csv?: boolean }) {
+function Marked({ text, passage, markRef }: { text: string; passage?: string; markRef: React.Ref<HTMLElement> }) {
+  const at = passage ? findPassage(text, passage) : null
+  if (!at) return <>{text}</>
+  return <>{text.slice(0, at[0])}<mark ref={markRef} className="rounded-sm bg-amber-200/80 text-inherit">{text.slice(at[0], at[1])}</mark>{text.slice(at[1])}</>
+}
+
+function TextPage({ url, csv, highlight }: { url: string; csv?: boolean; highlight?: string }) {
   const [text, setText] = React.useState<string | null>(null)
+  const markRef = React.useRef<HTMLElement>(null)
+  React.useEffect(() => {
+    markRef.current?.scrollIntoView({ block: "center" })
+  }, [text])
   React.useEffect(() => {
     let live = true
     setText(null)
@@ -138,7 +151,7 @@ function TextPage({ url, csv }: { url: string; csv?: boolean }) {
   return (
     <div className="h-full w-full overflow-auto px-4 py-6" onClick={(e) => e.stopPropagation()}>
       <article className="mx-auto min-h-full max-w-3xl rounded-sm bg-white px-8 py-10 text-neutral-900 shadow-2xl sm:px-14 sm:py-14">
-        {text === null ? <Spinner dark /> : <pre className="font-mono text-[13px] leading-relaxed whitespace-pre-wrap [overflow-wrap:anywhere]">{text || t("This file is empty.")}</pre>}
+        {text === null ? <Spinner dark /> : <pre className="font-mono text-[13px] leading-relaxed whitespace-pre-wrap [overflow-wrap:anywhere]">{text ? <Marked text={text} passage={highlight} markRef={markRef} /> : t("This file is empty.")}</pre>}
       </article>
     </div>
   )
@@ -269,6 +282,8 @@ export function FileViewer({
         <DialogPrimitive.Overlay className="data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 fixed inset-0 z-50 bg-neutral-950/90 backdrop-blur-sm" />
         <DialogPrimitive.Content
           aria-describedby={undefined}
+          // Escape closes the viewer only, not also the app's pane behind it (apps listen on window).
+          onEscapeKeyDown={(e) => e.stopPropagation()}
           className="data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-[0.98] fixed inset-0 z-50 flex flex-col text-white outline-none"
           onOpenAutoFocus={(e) => e.preventDefault()}
         >
@@ -301,7 +316,7 @@ export function FileViewer({
                 {shown === "image" ? (
                   <ImageStage key={file.id} file={file} zoom={zoom} setZoom={setZoom} />
                 ) : shown === "pdf" ? (
-                  <iframe key={file.id} src={file.url} title={file.name} className="h-full w-full max-w-5xl bg-white shadow-2xl sm:h-[calc(100%-1.5rem)] sm:rounded-sm" onClick={(e) => e.stopPropagation()} />
+                  <iframe key={file.id} src={file.highlight ? `${file.url}#search=${encodeURIComponent(file.highlight.split(/\s+/).slice(0, 6).join(" "))}` : file.url} title={file.name} className="h-full w-full max-w-5xl bg-white shadow-2xl sm:h-[calc(100%-1.5rem)] sm:rounded-sm" onClick={(e) => e.stopPropagation()} />
                 ) : shown === "video" ? (
                   <video key={file.id} src={file.url} controls autoPlay className="max-h-full max-w-full shadow-2xl sm:max-h-[calc(100%-2.5rem)]" onClick={(e) => e.stopPropagation()} />
                 ) : shown === "audio" ? (
@@ -312,7 +327,7 @@ export function FileViewer({
                     <audio key={file.id} src={file.url} controls autoPlay className="w-full" />
                   </div>
                 ) : shown === "text" ? (
-                  <TextPage key={file.id} url={file.url} csv={fileFamily(file) === "sheet"} />
+                  <TextPage key={file.id} url={file.url} csv={fileFamily(file) === "sheet"} highlight={file.highlight} />
                 ) : (
                   <NoPreview file={file} download={downloadButton} />
                 )}

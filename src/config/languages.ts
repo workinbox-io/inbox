@@ -32,6 +32,7 @@ export const TRANSLATED_PAGES: Partial<Record<Locale, readonly string[]>> = {
     "/custom-apps",
     "/security",
     "/status",
+    "/demo",
     "/vs",
     "/vs/google-workspace",
     "/vs/microsoft-365",

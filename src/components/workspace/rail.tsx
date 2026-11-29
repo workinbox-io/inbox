@@ -12,7 +12,7 @@ import { Kbd } from "./ui"
 const RAIL_KEY = "workspace-rail-width"
 const RAIL_MIN = 200
 const RAIL_MAX = 420
-const RAIL_DEFAULT = 256
+export const RAIL_DEFAULT = 256
 
 /** The rails' width, dragged by their right edge and kept per browser for every app. */
 function useRailWidth() {

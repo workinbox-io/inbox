@@ -5,6 +5,7 @@
 import * as React from "react"
 import { ArrowDown, ArrowUp, Plus } from "lucide-react"
 import { Checkbox } from "@/components/ui/checkbox"
+import { DatePicker } from "@/components/ui/date-time-picker"
 import type { CollectionField, FieldValue } from "@/lib/collections/fields"
 import { t } from "@/lib/i18n/panel"
 import type { Collection, CollectionRecord } from "@/lib/server/collections"
@@ -74,6 +75,12 @@ export function RecordTable({ collection, records, people, openId, order, dir, p
                   <div className={cn("flex h-9 min-w-0 items-center", f.type === "number" && "justify-end")}>
                     {f.type === "checkbox" && onPatch ? (
                       <Checkbox checked={r.values[f.id] === true} aria-label={`${f.name}: ${r.title}`} onClick={(e) => e.stopPropagation()} onCheckedChange={(c) => onPatch(r, { [f.id]: c === true })} />
+                    ) : f.type === "date" && onPatch ? (
+                      <DatePicker value={typeof r.values[f.id] === "string" ? String(r.values[f.id]) : undefined} onChange={(d) => onPatch(r, { [f.id]: d })} clearable>
+                        <button type="button" aria-label={`${f.name}: ${r.title}`} onClick={(e) => e.stopPropagation()} className="hover:bg-foreground/[0.05] -mx-1.5 flex h-7 min-w-12 items-center rounded px-1.5 text-left">
+                          <ValueView field={f} value={r.values[f.id]} people={people} />
+                        </button>
+                      </DatePicker>
                     ) : (
                       <ValueView field={f} value={r.values[f.id]} people={people} />
                     )}

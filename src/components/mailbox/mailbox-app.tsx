@@ -9,7 +9,6 @@ import type { MailView as MailFolder } from "./types"
 import { PANEL_NAVIGATION, replaceUrl } from "@/lib/panel-history"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
-import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@/components/ui/resizable"
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import { ConfirmButton } from "@/components/app/confirm-button"
@@ -25,7 +24,7 @@ import { FolderRail } from "./folder-rail"
 import { AccountMenu, type MailUser } from "./account-menu"
 import { OutboxDetail, outboxRows, scheduledCount, type OutboxRow } from "./outbox-panel"
 import { AppFrame } from "@/components/workspace/app-frame"
-import { SidePanel } from "@/components/workspace/split-view"
+import { ListDetailLayout, SidePanel } from "@/components/workspace/split-view"
 import { foldAway, shortcutsPaused, useAppLayout } from "@/components/workspace/ui"
 import { cleanActions, type MenuAction } from "@/components/workspace/action-menu"
 import { FOLDER_KEYS, Kbd, assignMailboxColors } from "./mail-ui"
@@ -801,21 +800,7 @@ export function MailboxApp(props: MailboxAppProps) {
         {desktop ? folderRail() : null}
         <div className="flex min-w-0 flex-1">
         <div className="min-w-0 flex-1">
-        {desktop ? (
-          <ResizablePanelGroup key={wide ? "wide" : "narrow"} orientation="horizontal">
-            <ResizablePanel id="list" defaultSize={wide ? "28%" : "36%"} minSize="260px" maxSize="50%">
-              {listPane}
-            </ResizablePanel>
-            <ResizableHandle />
-            <ResizablePanel id="thread" minSize="360px">
-              {threadPane}
-            </ResizablePanel>
-          </ResizablePanelGroup>
-        ) : (virtual ? item : selectedId) ? (
-          <div className="h-full motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-right-8 motion-safe:duration-200">{threadPane}</div>
-        ) : (
-          listPane
-        )}
+          <ListDetailLayout list={listPane} detail={threadPane} showDetail={!!(virtual ? item : selectedId)} split={desktop} wide={wide} />
         </div>
         {/* Outside the resizable group so it slides open instead of resizing the panes in one frame. Kept open while the next thread loads. */}
         {desktop && wide ? (

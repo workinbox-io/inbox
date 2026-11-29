@@ -7,7 +7,7 @@
 import { msg } from "@/lib/i18n/panel";
 export const NOTIFY_KINDS = ["share", "invite", "assign", "mention", "comment", "update", "automation"] as const;
 export type NotifyKind = (typeof NOTIFY_KINDS)[number];
-export type NotifyApp = "notes" | "drive" | "collections" | "calendar";
+export type NotifyApp = "notes" | "drive" | "collections" | "calendar" | "crm";
 
 /** Settings → Notifications, one switch each. */
 export const KIND_LABELS: Record<NotifyKind, { title: string; hint: string }> = {

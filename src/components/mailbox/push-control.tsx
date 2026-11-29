@@ -11,7 +11,7 @@ async function currentSubscription() {
 }
 
 /**
- * Turns push notifications for new mail on or off on this device. `stateful` checks whether this device is
+ * Turns push notifications on or off on this device. `stateful` checks whether this device is
  * subscribed and labels the button "Turn on" / "Turn off" (settings); without it it's one "Device notifications" toggle.
  */
 export function PushControl({ variant = "ghost", stateful = false }: { variant?: "ghost" | "outline"; stateful?: boolean }) {

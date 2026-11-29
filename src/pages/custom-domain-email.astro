@@ -15,17 +15,18 @@ export const prerender = true;
   benefits={["A shared inbox where \"Draft by Anna\" stops double replies, and Ben can take over.", "Signatures, out-of-office and templates per mailbox.", "Mail apps over IMAP/SMTP, drafts sync both ways."]}
   url="workinbox.io/app/mail"
   alt="Work Inbox mail: folders, the inbox of anna@ and support@, an open message and the sender panel"
+  highlights={[
+    { label: "Shared mailboxes", title: "support@ without paying for another seat", text: "Several people answer from one address. Anna's reply shows as \"Draft by Anna\" to everyone else, so nobody answers twice, and Ben can take it over.", points: ["Shared mailboxes are free on every plan", "The customer sees support@, never a person's address", "Who can open each mailbox is up to you"], visual: "mail-shared" },
+    { label: "Your domain", title: "Your domain in minutes", text: "On Cloudflare, Connect Cloudflare adds the records for you. Anywhere else, copy four records and press Check DNS. No domain yet? Start on yourname.workinbox.io.", points: ["A mailbox per person on the domain", "MX, SPF, DKIM and DMARC checked for you", "Your DNS stays where it is"], visual: "mail-dns" },
+    { label: "Any mail app", title: "Apple Mail, Outlook and your phone", text: "Every mailbox works over IMAP and SMTP. Connect device makes a password for one device, or a profile that sets up an iPhone or Mac in one tap.", points: ["One password per device, revoked on its own", "Drafts sync both ways with the web app", "Thunderbird and phone mail apps too"], visual: "mail-device" },
+  ]}
   features={[
-    { title: "A mailbox per person", text: "Each person gets their own address on the domain, or start on a free yourname.workinbox.io address." },
-    { title: "Shared mailboxes, free", text: "support@ or sales@ answered by several people from the shared address.", href: "/shared-mailbox" },
     { title: "Aliases and catch-all", text: "Unlimited aliases, a catch-all per domain and plus addressing." },
     { title: "Search and shortcuts", text: "from:, to:, has:attachment, is:unread and keyboard shortcuts for everything." },
     { title: "Spam score and rules", text: "Every message scored; always allow or block a sender or a domain. Filters, labels and forwarding." },
     { title: "Signatures and templates", text: "Signatures from a company template, reply templates and out of office per mailbox." },
     { title: "Snooze, schedule, undo", text: "Snooze a thread, schedule a send, undo it; drafts follow you across devices." },
     { title: "Bring your old mail", text: "Import .mbox (Google Takeout) or .eml files; every message keeps its original .eml." },
-    { title: "Any mail app", text: "IMAP and SMTP for Apple Mail, Outlook, Thunderbird and your phone, a password per device.", href: "/docs/mail-clients" },
-    { title: "Claude and ChatGPT", text: "Search and read mail from your AI app; replies come back as drafts you send yourself.", href: "/docs/mcp" },
   ]}
   notYet="native mobile apps: use your phone's mail app over IMAP, or install the web app."
   compare={["shared", "aliases", "imap", "price"]}
@@ -38,6 +39,9 @@ export const prerender = true;
     { question: "Do I have to move my domain to Cloudflare?", answer: "No. On Cloudflare, Connect Cloudflare adds the records with an API token. Anywhere else, add the MX, DKIM and DMARC records the setup shows and click Check DNS." },
     { question: "Do I need my own domain?", answer: "No. Claim a free address like yourname.workinbox.io in Settings → Mail and start right away; add your own domain later." },
     { question: "What does it cost?", answer: `The first ${FREE_PEOPLE} people are free. After that you pay per person with a personal mailbox; shared mailboxes, aliases and the catch-all cost nothing. Self-hosting is free.` },
+    { question: "Can I schedule a message or undo a send?", answer: "Yes. Schedule any message for later, and undo a send for a few seconds after you press Send." },
+    { question: "Does it track opens or add read receipts?", answer: "No. Work Inbox doesn't put tracking pixels in your mail." },
+    { question: "Can my AI app read and write mail?", answer: "Claude and ChatGPT search and read mail; replies come back as drafts in your Drafts, and only you press Send." },
     { question: "Can I use Outlook or my phone's mail app?", answer: "Yes: every mailbox works over IMAP and SMTP with a password per device. Settings → Mail clients shows the server and creates the password." },
   ]}
 />

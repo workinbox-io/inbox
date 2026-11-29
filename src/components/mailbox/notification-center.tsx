@@ -10,7 +10,7 @@
  */
 import * as React from "react"
 import {
-  AtSign, Bell, BellOff, CalendarDays, CalendarPlus, Check, CheckCheck, ChevronLeft, CircleDot, Clock, Database, Eye, ExternalLink, HardDrive, HelpCircle, Inbox, Mail,
+  AtSign, Bell, BellOff, CalendarDays, CalendarPlus, Check, CheckCheck, ChevronLeft, CircleDot, Clock, Database, Handshake, Eye, ExternalLink, HardDrive, HelpCircle, Inbox, Mail,
   Maximize2, MessageCircle, MessageSquare, MessagesSquare, Minimize2, RefreshCw, Send, Settings2, Share2, StickyNote, Sunrise, Sunset, UserCheck, X, Zap, type LucideIcon,
 } from "lucide-react"
 import { toast } from "@yusufceng1z/ding-react"
@@ -44,6 +44,7 @@ const APPS: Record<App, { icon: LucideIcon; tone: string; label: string }> = {
   chat: { icon: MessagesSquare, tone: "bg-emerald-500 text-white", label: "Chat" },
   calendar: { icon: CalendarDays, tone: "bg-sky-500 text-white", label: "Calendar" },
   collections: { icon: Database, tone: "bg-violet-500 text-white", label: "Collections" },
+  crm: { icon: Handshake, tone: "bg-rose-500 text-white", label: "CRM" },
   notes: { icon: StickyNote, tone: "bg-amber-500 text-white", label: "Notes" },
   drive: { icon: HardDrive, tone: "bg-slate-500 text-white", label: "Drive" },
 }

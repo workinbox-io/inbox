@@ -10,14 +10,14 @@ import { UserAvatar } from "@/components/app/user-avatar"
 import { Filters } from "@/components/reui/filters/filters"
 import { createFilterQuery, createFilterRule, flattenFilterRules } from "@/components/reui/filters/filters-query"
 import type { FilterEditorProps, FilterField, FilterLabels, FilterOperator, FilterOption, FilterQuery } from "@/components/reui/filters/filters-types"
-import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
+import { DatePanel } from "@/components/ui/date-time-picker"
 import { api } from "@/lib/api-client"
 import { NONE } from "@/lib/collections/board"
 import { fieldStyle, type CollectionField } from "@/lib/collections/fields"
 import type { CollectionRecord } from "@/lib/server/collections"
 import { opsFor, type FilterOp, type FilterRule } from "@/lib/collections/view-config"
 import { msg, t } from "@/lib/i18n/panel"
+import { cn } from "@/lib/utils"
 import type { RelatedRecord } from "@/lib/server/collection-relations"
 import { ChoiceView, FIELD_ICON, optionColor, shortDate, type Person } from "./values"
 
@@ -30,14 +30,33 @@ const ARITY: Record<FilterOp, FilterOperator["arity"]> = {
 }
 const INVERSE: Partial<Record<FilterOp, FilterOp>> = { is: "not", not: "is", empty: "filled", filled: "empty", checked: "unchecked", unchecked: "checked" }
 
-/** ReUI ships no date editor on purpose; ours is the browser's date input, Enter applies. */
-function DateEditor({ value, onValueChange, commit, cancel, autoFocusProps, labels, field }: FilterEditorProps<unknown, unknown>) {
+/** Days counted from the day the view is read (`resolveDay`), so a saved "before today" keeps meaning today. */
+const RELATIVE_DAYS: { value: string; label: string }[] = [
+  { value: "today-30", label: msg("30 days ago") },
+  { value: "today-7", label: msg("7 days ago") },
+  { value: "today", label: msg("Today") },
+  { value: "today+7", label: msg("In 7 days") },
+  { value: "today+30", label: msg("In 30 days") },
+]
+const dayLabel = (v: string) => {
+  const rel = RELATIVE_DAYS.find((r) => r.value === v)
+  return rel ? t(rel.label) : /^\d{4}-\d{2}-\d{2}$/.test(v) ? shortDate(v) : v
+}
+
+/** ReUI ships no date editor on purpose; ours: days relative to today, or one from the calendar. Picking applies. */
+function DateEditor({ value, commit }: FilterEditorProps<unknown, unknown>) {
+  const v = typeof value === "string" ? value : undefined
   return (
-    <div className="flex w-60 gap-1 p-1">
-      <Input {...autoFocusProps} type="date" aria-label={field.label} value={(value as string) ?? ""} className="h-8 text-[13px]"
-        onChange={(e) => onValueChange(e.target.value || undefined)}
-        onKeyDown={(e) => (e.key === "Enter" ? (e.preventDefault(), commit()) : e.key === "Escape" ? cancel() : undefined)} />
-      <Button type="button" size="icon-sm" variant="outline" aria-label={labels.apply} disabled={!value} onClick={() => commit()}><Check /></Button>
+    <div className="flex flex-col sm:flex-row">
+      <div className="flex flex-col gap-px border-b p-2 sm:w-40 sm:border-r sm:border-b-0">
+        {RELATIVE_DAYS.map((r) => (
+          <button key={r.value} type="button" aria-pressed={v === r.value} onClick={() => commit(r.value)}
+            className={cn("hover:bg-accent flex items-center justify-between rounded-md px-2 py-1.5 text-left text-[13px] outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50", v === r.value && "bg-accent")}>
+            {t(r.label)}{v === r.value ? <Check className="size-3.5" /> : null}
+          </button>
+        ))}
+      </div>
+      <DatePanel presets={[]} value={v && /^\d/.test(v) ? v : undefined} onPick={(d) => commit(d)} />
     </div>
   )
 }
@@ -83,7 +102,7 @@ function filterField(f: CollectionField, people: Person[]): FilterField {
         },
       }
     case "date":
-      return { ...base, type: "text", editor: DateEditor, renderValue: ({ value }) => (typeof value === "string" ? shortDate(value) : null), valueText: ({ value }) => (typeof value === "string" ? shortDate(value) : "") }
+      return { ...base, type: "text", editor: DateEditor, renderValue: ({ value }) => (typeof value === "string" ? dayLabel(value) : null), valueText: ({ value }) => (typeof value === "string" ? dayLabel(value) : "") }
     case "number":
       return { ...base, type: "number" }
     case "checkbox":

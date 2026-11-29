@@ -7,6 +7,7 @@ import * as React from "react"
 import { toast } from "@yusufceng1z/ding-react"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { DatePicker } from "@/components/ui/date-time-picker"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
@@ -50,7 +51,7 @@ export function RepeatDialog({ collection, record, onClose }: { collection: Coll
           <div className="grid gap-2">
             <Label htmlFor="repeat-every">{t("Every")}</Label>
             <div className="flex gap-2">
-              <Input id="repeat-every" type="number" min={1} max={365} value={every} onChange={(e) => setEvery(Math.max(1, Math.min(365, Number(e.target.value) || 1)))} className="w-20" />
+              <Input id="repeat-every" type="number" min={1} max={365} value={every} onChange={(e) => setEvery(Math.max(1, Math.min(365, Number(e.target.value) || 1)))} onWheel={(e) => e.currentTarget.blur()} className="no-spinner w-20 tabular-nums" />
               <Select value={unit} onValueChange={(u) => setUnit(u as RepeatUnit)}>
                 <SelectTrigger className="flex-1"><SelectValue /></SelectTrigger>
                 <SelectContent>{(Object.keys(UNITS) as RepeatUnit[]).map((u) => <SelectItem key={u} value={u}>{t(UNITS[u])}</SelectItem>)}</SelectContent>
@@ -59,7 +60,7 @@ export function RepeatDialog({ collection, record, onClose }: { collection: Coll
           </div>
           <div className="grid gap-2">
             <Label htmlFor="repeat-start">{t("First copy on")}</Label>
-            <Input id="repeat-start" type="date" min={today()} value={start} onChange={(e) => setStart(e.target.value)} required />
+            <DatePicker id="repeat-start" min={today()} value={start} onChange={(d) => d && setStart(d)} className="w-full" />
           </div>
           <DialogFooter>
             <Button type="button" variant="ghost" onClick={onClose}>{t("Cancel")}</Button>

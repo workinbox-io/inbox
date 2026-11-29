@@ -14,25 +14,30 @@ export const prerender = true;
   benefits={["Saved automatically from sent mail, no duplicates.", "Groups, and suggestions in the composer.", "Company banner and logo on each contact; import and export vCard and CSV."]}
   url="workinbox.io/app/contacts"
   alt="The team address book: a group of partners and a contact with their details and the latest conversation"
+  highlights={[
+    { label: "Fills itself", title: "Everyone you write to, saved", text: "Send a message and the person is in the team's address book, with their company. No-reply addresses and your own domains stay out.", points: ["One address belongs to one contact, no duplicates", "Imports merge into what's already there", "Save a sender from the panel next to their e-mail"], visual: "contacts-auto" },
+    { label: "Context", title: "Every conversation with them, on one card", text: "Each contact shows the latest threads with them from your mailboxes, their company and a banner picked up from their website.", points: ["Company logo and banner added automatically", "Phones, notes and labels the whole team keeps current"], visual: "contacts-card" },
+    { label: "Groups", title: "Write to all your clients at once", text: "Put contacts into groups and pick a group in To or Cc: everyone in it is added. The composer suggests contacts and groups as you type.", points: ["Clients, partners, suppliers, whatever you need", "Suggestions in every composer"], visual: "contacts-group" },
+  ]}
   features={[
-    { title: "Fills itself", text: "People you write to are saved automatically; no-reply addresses and your own domains stay out." },
     { title: "Shared by everyone", text: "One book for the team: everyone reads it and keeps it up to date." },
-    { title: "Groups", text: "Clients, partners, suppliers: write to everyone in a group from one button." },
-    { title: "Latest conversations", text: "Each contact shows the recent threads with them from your mailboxes." },
     { title: "Import and export", text: "Google and Outlook CSV or vCard in, CSV or vCard out." },
     { title: "Directory", text: "Your people and shared mailboxes, always current, next to your contacts." },
-    { title: "Suggestions as you type", text: "To and Cc suggest contacts and groups in the composer." },
-    { title: "Save from a message", text: "Save a sender from the panel next to their e-mail." },
+    { title: "Search", text: "Find anyone by name, address or company; colleagues come up too." },
+    { title: "Mentions", text: "@mention a contact in chat or mail to bring up their card." },
     { title: "Claude and ChatGPT", text: "Look people up from your AI app.", href: "/docs/mcp" },
   ]}
+  notYet="phone sync (CardDAV), custom fields and merging duplicates by hand."
   together={[
     { title: "Mail", text: "The sender panel shows the contact; addresses are suggested in every composer." },
+    { title: "Calendar invitations", text: "Invite a contact to an event; the invitation goes out from your mailbox." },
     { title: "Chat and mail, one team", text: "The directory lists the same people you chat with and share mailboxes with." },
-    { title: "One address, one contact", text: "Imports merge into the contact that already owns an address: no duplicates." },
   ]}
   faq={[
     { question: "Are contacts private per person?", answer: "No. There's one address book per team that everyone reads and edits, which is the point: nobody keeps customers in their own head." },
     { question: "Can I import from Google Contacts or Outlook?", answer: "Yes: export a CSV from Google or Outlook, or a vCard file from anywhere, and import it in Contacts." },
+    { question: "What about duplicates?", answer: "One address belongs to one contact. Imports and sent mail merge into the contact that already owns an address." },
+    { question: "Can I add my own fields?", answer: "Not yet: a contact has a name, company, title, e-mails, phones and a note. For a list with your own fields, use Collections." },
     { question: "Does it sync with my phone?", answer: "Not yet: there's no CardDAV. Export a vCard file whenever you need the contacts elsewhere." },
   ]}
 />

@@ -74,6 +74,8 @@ export const chatMessages = sqliteTable(
     files: text("files", { mode: "json" }).$type<ChatFile[]>(),
     replyCount: integer("reply_count").notNull().default(0),
     lastReplyAt: time("last_reply_at"),
+    /** Posted by Work Inbox itself (CRM reminders), not by a person; `author_id` is null. */
+    system: integer("system", { mode: "boolean" }).notNull().default(false),
     editedAt: time("edited_at"),
     deletedAt: time("deleted_at"),
     createdAt: createdAt(),

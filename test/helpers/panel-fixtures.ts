@@ -31,10 +31,13 @@ export function panelFixture(path: string): AppPage {
     contacts: { ...common, contacts, hasMore: false, groups: [], selectedId: route.id },
     drive: { ...common, location: { view: "mine" }, items: [], folder: null, fileId: null, usage },
     collections: { ...common, collections: [], collectionId: null, records: [], hasMore: false, people: [] },
+    knowledge: { ...common, documents: [] },
+    crm: { ...common, pipelines: [], pipelineId: "", deals: [], companies: [], clients: [], templates: [], people: [], userId: "u1" },
     billing: { usage: { plan, members: 1 }, status: "active", hasCustomer: false, hasSubscription: false, justCheckedOut: false, canManage: true },
     "admin-settings": { page: route.id },
     settings: { canManage: true },
     staff: { data: { mrr: 0, paying: 0, trialing: 0, users: 1, visitors: 0, newUsers: 0, series: [], topPages: [], topReferrers: [] } },
+    "staff-accounts": { accounts: [], page: 1, hasMore: false },
     "staff-mail": { mailboxes: [], threads: [], hasMore: false, unread: {}, signatures: {}, selectedId: null },
     "change-password": {}, "recovery-email": { token: url.searchParams.get("token") ?? "" },
   };

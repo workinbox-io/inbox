@@ -3,7 +3,7 @@
  * Mail is the core and always on. A turned-off app disappears from the rail, sidebar, ⌘K and MCP, and its /app,
  * /api/app and /api/v1 paths answer 404. Pure module: shared by the server and the browser.
  */
-export const OPTIONAL_MODULES = ["chat", "calendar", "notes", "contacts", "drive", "collections"] as const;
+export const OPTIONAL_MODULES = ["chat", "calendar", "notes", "contacts", "drive", "collections", "knowledge", "crm"] as const;
 export type ModuleId = (typeof OPTIONAL_MODULES)[number];
 
 export const isModuleId = (id: unknown): id is ModuleId => OPTIONAL_MODULES.includes(id as ModuleId);

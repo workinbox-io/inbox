@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="pl">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Work Inbox · Nagłówki</title>
+<style>
+:root {
+  color-scheme: light;
+  --ground:#eeefed; --surface:#fff; --ink:#202321; --muted:#585f59;
+  --line:#d8ddd8; --hover:#eef2ef; --accent:#235e47; --on-accent:#fff;
+  --bar:48px; --pad:12px; --gap:8px;
+}
+:root[data-theme="dark"] {
+  color-scheme:dark;
+  --ground:#151816; --surface:#202522; --ink:#eff3ef; --muted:#b4bfb6;
+  --line:#414b43; --hover:#303a33; --accent:#a0dec0; --on-accent:#152c21;
+}
+* { box-sizing:border-box }
+body { margin:0; background:var(--ground); color:var(--ink); font:14px system-ui,sans-serif }
+button,select,input { font:inherit; color:inherit; background:var(--surface); border:1px solid var(--line); border-radius:7px; padding:6px 9px; min-height:34px }
+button { cursor:pointer }
+button:hover,button[aria-current="true"] { background:var(--hover) }
+:focus-visible { outline:2px solid var(--accent); outline-offset:2px }
+.controls { display:flex; flex-wrap:wrap; align-items:center; gap:var(--gap); padding:12px }
+.controls strong { margin-inline-end:auto }
+.stage { overflow:auto; padding:12px }
+.preview { width:var(--width,390px); margin:auto; container:preview / inline-size; background:var(--surface); border:1px solid var(--line); border-radius:14px; overflow:hidden; min-height:560px }
+.shell { display:flex; min-height:560px }
+.rail { display:none; padding:8px; border-inline-end:1px solid var(--line); width:152px; flex:none }
+.rail button { display:block; width:100%; text-align:start; margin-bottom:4px }
+.main { flex:1; min-width:0; container-type:inline-size }
+.bar { display:flex; align-items:center; gap:var(--gap); min-height:var(--bar); padding:6px var(--pad); border-bottom:1px solid var(--line) }
+.bar button { flex:none }
+.bar h1,.bar h2 { font-size:14px; margin:0; flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+.primary { background:var(--accent); color:var(--on-accent); border-color:transparent }
+.primary:hover { background:var(--accent); opacity:.9 }
+.secondary { color:var(--muted) }
+.rows { padding:var(--pad); display:grid; gap:var(--gap) }
+.row { display:grid; gap:4px; text-align:start; padding:12px; overflow-wrap:anywhere }
+.body { padding:16px; overflow-wrap:anywhere }
+.detail-close { display:none }
+.body h1 { margin:0; font-size:24px }
+.view { display:flex; gap:4px; justify-content:center; padding:5px; border-bottom:1px solid var(--line) }
+.calendar { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); padding:var(--pad); gap:4px }
+.calendar span { min-height:40px; padding:5px; border:1px solid var(--line); border-radius:5px }
+dialog { width:min(340px,calc(100vw - 24px)); background:var(--surface); color:var(--ink); border:1px solid var(--line); border-radius:12px }
+dialog::backdrop { background:#0006 }
+dialog form, .dialog-content { display:grid; gap:8px }
+@container preview (min-width: 700px) {
+  .rail { display:block }
+  .global.workspace,.detail-back { display:none }
+  .detail-close { display:inline-flex }
+}
+@container (min-width: 650px) {
+  .calendar-bars { display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); border-bottom:1px solid var(--line); align-items:center }
+  .calendar-bars .bar,.calendar-bars .view { border:0 }
+  .calendar-bars .calendar-actions { justify-content:end }
+}
+@container (max-width: 649px) {
+  .calendar-bars { display:grid; grid-template-columns:minmax(0,1fr) auto }
+  .calendar-bars .view { grid-row:2; grid-column:1/-1 }
+}
+</style>
+<header class="controls">
+  <strong>Work Inbox · prototyp nagłówków</strong>
+  <label>Widok <select id="module"></select></label>
+  <label>Szerokość <select id="width"><option>320</option><option selected>390</option><option>768</option><option>1440</option></select></label>
+  <label>Motyw <select id="theme"><option value="light">Jasny</option><option value="dark">Ciemny</option></select></label>
+</header>
+<div class="stage"><div class="preview" id="preview"></div></div>
+<dialog id="menu" aria-labelledby="menu-title">
+  <h2 id="menu-title"></h2><div class="dialog-content"></div>
+  <form method="dialog"><button>Zamknij</button></form>
+</dialog>
+<script>
+const modules = [
+  ["Poczta","Odebrane","Napisz","Uzgodnienia dotyczące harmonogramu wdrożenia dla zespołu operacyjnego","Archiwizuj"],
+  ["Czat","# koordynacja-zespołu-obsługi-i-wdrożeń","", "Koordynacja zespołu obsługi i wdrożeń","Wycisz"],
+  ["Kalendarz","","Nowe","Przegląd harmonogramu","Edytuj"],
+  ["Notatki","Moje notatki","Nowa","Ustalenia z piątkowego spotkania","Edytuj"],
+  ["Kontakty","Wszystkie kontakty","Dodaj","Aleksandra Nowak","Edytuj"],
+  ["Dysk","Dokumenty / Projekty","Dodaj","Harmonogram wdrożenia.pdf","Pobierz"],
+  ["CRM","Szanse sprzedaży","Dodaj","Wdrożenie dla Northstar","Edytuj"],
+  ["Kolekcje","Projekty i zgłoszenia operacyjne dla zespołów regionalnych","Dodaj","Migracja obsługi zgłoszeń","Edytuj"],
+  ["Baza wiedzy","Artykuły zespołu","Dodaj","Jak wdrożyć nowy zespół","Edytuj"],
+  ["Administracja","Przegląd organizacji","Zarządzaj"],
+  ["Ustawienia","Ustawienia konta",""],
+  ["Panel zespołu","Analityka",""],
+]
+const byId = (id) => document.getElementById(id)
+const preview = byId("preview")
+const menu = byId("menu")
+const selector = byId("module")
+const views = ["Dzień","Tydzień","Miesiąc","Rok"]
+const today = new Date()
+let index = 0, detail = false, view = 2, date = new Date(today), sidebar = true
+selector.innerHTML = modules.map(([name], i) => `<option value="${i}">${name}</option>`).join("")
+const button = (label, action, cls = "", name = label) =>
+  `<button class="${cls}" data-action="${action}" aria-label="${name}" title="${name}">${label}</button>`
+const navigation = () => modules.map(([name], i) =>
+  `<button data-action="module-${i}" aria-current="${i === index}">${name}</button>`).join("")
+function render() {
+  const [name, title, primary, item, itemAction] = modules[index]
+  const workspace = index < 9
+  const calendar = index === 2
+  const dateLabel = date.toLocaleDateString("pl", view === 3 ? { year:"numeric" } :
+    view === 2 ? { month:"long", year:"numeric" } : { day:"numeric", month:"short", year:"numeric" })
+  const global = `<header class="bar global ${workspace ? "workspace" : ""}">
+    ${workspace ? "" : button("☰","sidebar","","Przełącz nawigację")}
+    <h2>${name}</h2>
+    ${button(workspace ? "▦" : "⌕","apps","",workspace ? "Aplikacje" : "Szukaj")}
+    ${button("♧","notifications","","Powiadomienia")}
+    ${workspace ? "" : button("◐","theme","","Zmień motyw")}
+  </header>`
+  const primaryButton = primary ? button(primary,"primary","primary") : ""
+  const toolbar = calendar ? `<div class="calendar-bars">
+      <div class="bar">${button("Dziś","today")}${button("‹","previous","","Poprzedni okres")}${button("›","next","","Następny okres")}<h1>${dateLabel}</h1></div>
+      <div class="view" aria-label="Widok kalendarza">${views.map((label,i) => `<button data-action="view-${i}" aria-pressed="${view === i}">${label}</button>`).join("")}</div>
+      <div class="bar calendar-actions">${primaryButton}</div>
+    </div>` : `<header class="bar"><h1>${title}</h1>${primaryButton}${button("⋯","more","","Więcej akcji")}</header>`
+  preview.innerHTML = `<div class="shell">
+    ${workspace || sidebar ? `<nav class="rail" aria-label="Aplikacje">${button("Szukaj","apps")}${button("Powiadomienia","notifications")}${navigation()}</nav>` : ""}
+    <main class="main">${global}
+      ${detail ? `<header class="bar">${button("←","back","detail-back","Wróć do listy")}<h1 title="${item}">${item}</h1>${button(itemAction,"item-action")}${button("⋯","more","","Więcej akcji")}${button("×","close-detail","detail-close","Zamknij szczegóły")}</header>
+        <section class="body"><p class="secondary">Zespół operacyjny · dzisiaj</p><p>Materiały i ustalenia do omówienia na najbliższym spotkaniu zespołu.</p></section>` :
+        workspace ? `${toolbar}${calendar ? `<div class="calendar" aria-label="Przykładowy kalendarz">${Array.from({length:view === 0 ? 1 : view === 1 ? 7 : view === 2 ? new Date(date.getFullYear(),date.getMonth()+1,0).getDate() : 12}, (_,i) => `<span>${i+1}</span>`).join("")}</div>` : ""}
+        <section class="rows">${calendar ? "" : '<input type="search" aria-label="Szukaj w module" placeholder="Szukaj w module…">'}<button class="row" data-action="detail"><strong>${item}</strong><span class="secondary">Zespół operacyjny · dzisiaj</span></button></section>` :
+        `<section class="body"><h1>${title}</h1><p class="secondary">${name} Work Inbox</p>${primaryButton}</section>`}
+    </main></div>`
+}
+function openMenu(title, content) {
+  byId("menu-title").textContent = title
+  menu.querySelector(".dialog-content").innerHTML = content
+  menu.showModal()
+}
+function selectModule(value) {
+  index = Number(value)
+  selector.value = index
+  detail = false
+  render()
+}
+function changeTheme() {
+  const theme = byId("theme")
+  theme.value = theme.value === "light" ? "dark" : "light"
+  document.documentElement.dataset.theme = theme.value
+}
+selector.onchange = () => selectModule(selector.value)
+byId("width").onchange = (event) => preview.style.setProperty("--width", event.target.value + "px")
+byId("theme").onchange = (event) => document.documentElement.dataset.theme = event.target.value
+document.addEventListener("click", (event) => {
+  const action = event.target.closest("[data-action]")?.dataset.action
+  if (!action) return
+  if (action.startsWith("module-")) {
+    if (menu.open) menu.close()
+    selectModule(action.slice(7))
+    return
+  }
+  if (action === "apps") return openMenu("Aplikacje", navigation())
+  if (action === "notifications") return openMenu("Powiadomienia", "<p>Brak nowych powiadomień.</p>")
+  if (action === "more") return openMenu("Więcej akcji", button("Kopiuj odnośnik","copy"))
+  if (action === "copy") { menu.querySelector(".dialog-content").textContent = "Przykładowy odnośnik do widoku"; return }
+  if (action === "primary" || action === "item-action") return openMenu(action === "primary" ? modules[index][2] : modules[index][4], "<p>Podgląd akcji na przykładowych danych.</p>")
+  if (action === "theme") return changeTheme()
+  if (action === "sidebar" && byId("width").value < 700) return openMenu("Nawigacja", navigation())
+  if (action === "sidebar") sidebar = !sidebar
+  if (action === "detail" || action === "back" || action === "close-detail") detail = action === "detail"
+  if (action.startsWith("view-")) view = Number(action.slice(5))
+  if (action === "today") date = new Date(today)
+  if (action === "previous" || action === "next") {
+    const step = action === "next" ? 1 : -1
+    if (view < 2) date.setDate(date.getDate() + step * (view === 0 ? 1 : 7))
+    else date = new Date(date.getFullYear() + (view === 3 ? step : 0), date.getMonth() + (view === 2 ? step : 0), 1)
+  }
+  render()
+  const focusAction = action === "detail" ? (Number(byId("width").value) < 700 ? "back" : "close-detail") : ["back","close-detail"].includes(action) ? "detail" : action
+  preview.querySelector(`[data-action="${focusAction}"]`)?.focus()
+})
+render()
+</script>
+</html>

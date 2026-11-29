@@ -1,6 +1,6 @@
 /** Panel navigation: the apps' rail, the admin console's and staff sidebars, and the ⌘K palette's pages and actions. */
 import { msg } from "@/lib/i18n/panel";
-import { BookOpen, BookUser, Building2, CalendarDays, CalendarPlus, ChartLine, CreditCard, Database, FolderPlus, HardDrive, KeyRound, LayoutDashboard, LayoutGrid, Mail, MessagesSquare, MessageSquarePlus, NotebookPen, PenSquare, ScrollText, SquarePen, Users } from "lucide-react";
+import { BookOpen, BookUser, Building2, CalendarDays, CalendarPlus, ChartLine, CreditCard, Database, FolderPlus, Handshake, HardDrive, KeyRound, LayoutDashboard, LayoutGrid, Library, Mail, MessagesSquare, MessageSquarePlus, NotebookPen, PenSquare, ScrollText, SquarePen, Users } from "lucide-react";
 
 /** The apps (/app), in rail order. */
 export const WORKSPACE_NAV = [
@@ -10,7 +10,9 @@ export const WORKSPACE_NAV = [
   { href: "/app/notes", label: msg("Notes"), icon: NotebookPen },
   { href: "/app/contacts", label: msg("Contacts"), icon: BookUser },
   { href: "/app/drive", label: msg("Drive"), icon: HardDrive },
+  { href: "/app/crm", label: msg("CRM"), icon: Handshake },
   { href: "/app/collections", label: msg("Collections"), icon: Database },
+  { href: "/app/knowledge", label: msg("Knowledge"), icon: Library },
 ];
 
 /** The admin console (/admin), owners and admins. */
@@ -28,6 +30,7 @@ export const ADMIN_NAV = [
 /** The platform operator's tools (/staff), ADMIN_EMAILS only. */
 export const STAFF_NAV = [
   { href: "/staff", label: msg("Analytics"), icon: ChartLine },
+  { href: "/staff/accounts", label: msg("Accounts"), icon: Users },
   { href: "/staff/mail", label: msg("Mail"), icon: Mail },
 ];
 
@@ -41,4 +44,5 @@ export const APP_ACTIONS = [
   { href: "/app/calendar?new=1", label: msg("New event"), icon: CalendarPlus },
   { href: "/app/notes?new=1", label: msg("New note"), icon: SquarePen },
   { href: "/app/drive?new=folder", label: msg("New drive folder"), icon: FolderPlus },
+  { href: "/app/crm?new=1", label: msg("New deal"), icon: Handshake },
 ];

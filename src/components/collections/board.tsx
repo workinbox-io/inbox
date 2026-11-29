@@ -18,6 +18,7 @@ import { UserAvatar } from "@/components/app/user-avatar"
 import { ActionMenu, ActionMenuButton, type MenuAction } from "@/components/workspace/action-menu"
 import { dueState, isDueField, NONE, spreadPositions } from "@/lib/collections/board"
 import { fieldStyle, isClosed, priorityFieldOf, priorityLevel, type CollectionField, type FieldValue } from "@/lib/collections/fields"
+import { today as todayIso } from "@/lib/collections/settings"
 import { compareRecords, type ViewConfig } from "@/lib/collections/view-config"
 import { t, tp } from "@/lib/i18n/panel"
 import type { Collection, CollectionRecord } from "@/lib/server/collections"
@@ -122,7 +123,7 @@ const CardBody = React.memo(function CardBody({ r, info, people, done, id, colle
             return [<span key={f.id} className="flex min-w-0 items-center text-foreground"><ChoiceView field={f} value={String(v)} /></span>]
           })}
           {when ? (
-            <span className={cn("flex shrink-0 items-center gap-1 rounded tabular-nums", due && "px-1", due === "overdue" && "bg-red-500/10 text-red-600 dark:text-red-400", due === "soon" && "bg-amber-500/10 text-amber-700 dark:text-amber-400")}>
+            <span data-date-field={info.date!.id} className={cn("flex shrink-0 items-center gap-1 rounded tabular-nums", due && "px-1", due === "overdue" && "bg-red-500/10 text-red-600 dark:text-red-400", due === "soon" && "bg-amber-500/10 text-amber-700 dark:text-amber-400")}>
               <CalendarDays className="size-3 shrink-0" />{shortDate(String(when))}
               {due ? <span className="sr-only">{due === "overdue" ? t("Overdue") : t("Due soon")}</span> : null}
             </span>
@@ -144,8 +145,7 @@ const CardBody = React.memo(function CardBody({ r, info, people, done, id, colle
 
 /** The fields on cards: the view's list, or a default (priority by the ID, two choices, labels, a person, a date, one more). */
 function cardInfo(fields: CollectionField[], props: string[] | null, skip: (string | undefined)[]): CardInfo {
-  const d = new Date()
-  const today = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`
+  const today = todayIso()
   const others = fields.filter((f) => !skip.includes(f.id))
   const pf = priorityFieldOf(others)
   const choice = (f: CollectionField) => (f.type === "select" && f !== pf) || f.type === "multiselect"
@@ -163,7 +163,7 @@ function cardInfo(fields: CollectionField[], props: string[] | null, skip: (stri
 
 const cardClass = "bg-background grid w-full gap-2 rounded-lg border border-border/80 p-3 text-left text-[13px] shadow-[0_1px_1px_rgba(0,0,0,0.03)] outline-none transition-colors select-none hover:border-foreground/20 focus-visible:ring-ring/50 focus-visible:ring-[3px]"
 
-export function Board({ ref, config, collection, records, index, people, openId, idOf, selection, onSelection, actions, onOpen, onConfig, onMove, onCreate }: {
+export function Board({ ref, config, collection, records, index, people, openId, idOf, selection, onSelection, actions, onOpen, onConfig, onDate, onMove, onCreate }: {
   ref?: React.Ref<BoardHandle>
   config: ViewConfig
   collection: Collection
@@ -183,6 +183,8 @@ export function Board({ ref, config, collection, records, index, people, openId,
   /** Absent for viewers: cards don't move and columns have no "+". */
   onMove?: (moves: BoardMove[]) => void
   onCreate?: (title: string, values: Record<string, FieldValue>) => Promise<unknown>
+  /** A card's date clicked: change it there (the card's `data-date-field`). */
+  onDate?: (r: CollectionRecord, fieldId: string, anchor: DOMRect) => void
 }) {
   const field = collection.fields.find((f) => f.id === config.group)!
   const laneField = collection.fields.find((f) => f.id === config.lanes) ?? null
@@ -493,6 +495,8 @@ export function Board({ ref, config, collection, records, index, people, openId,
         onClick={(e) => {
           if (clicked.current) return void (clicked.current = false)
           if (e.metaKey || e.ctrlKey || e.shiftKey) return select(r, e)
+          const date = onDate && (e.target as HTMLElement).closest<HTMLElement>("[data-date-field]")
+          if (date) return onDate!(r, date.dataset.dateField!, date.getBoundingClientRect())
           anchor.current = r.id
           if (selection.size) onSelection(new Set())
           onOpen(r)

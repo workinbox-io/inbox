@@ -4,6 +4,7 @@
  * screens). Live through the org's ChatRoom socket (use-chat-socket.ts); D1 stays the source of truth.
  */
 import * as React from "react"
+import { siteConfig } from "@/config/site"
 import {
   ArrowLeft,
   AtSign,
@@ -124,12 +125,13 @@ export function ChatApp(props: ChatAppProps) {
   const channelName = React.useCallback(
     (c: ChatChannel) => {
       if (c.kind === "channel") return c.name
+      if (c.name.startsWith("system:")) return siteConfig.name
       const others = c.memberIds.filter((id) => id !== me)
       return others.length ? others.map((id) => peopleById.get(id)?.name ?? t("Former member")).join(", ") : `${props.user.name} (${t("you")})`
     },
     [me, peopleById, props.user.name],
   )
-  const dmPerson = (c: ChatChannel) => (c.kind === "dm" ? peopleById.get(c.memberIds.find((id) => id !== me) ?? me) : undefined)
+  const dmPerson = (c: ChatChannel) => (c.kind === "dm" && !c.name.startsWith("system:") ? peopleById.get(c.memberIds.find((id) => id !== me) ?? me) : undefined)
   const label = (c: ChatChannel) => (c.kind === "channel" ? `#${c.name}` : channelName(c))
 
   // ---- Loading ------------------------------------------------------------------------------------------------
@@ -578,7 +580,7 @@ export function ChatApp(props: ChatAppProps) {
             id: `chat:${c.id}`,
             label: label(c),
             description: c.kind === "channel" ? c.topic || undefined : undefined,
-            icon: c.kind === "dm" ? avatar(dmPerson(c), 18, false) : c.private ? <Lock /> : <Hash />,
+            icon: c.kind === "dm" ? dmAvatar(c, 18, false) : c.private ? <Lock /> : <Hash />,
             keywords: c.kind === "channel" ? [c.name] : [],
             onSelect: () => openChannel(c.id),
           })),
@@ -616,6 +618,8 @@ export function ChatApp(props: ChatAppProps) {
   const statusOf = (userId: string): Presence => (presence.online.has(userId) ? "active" : presence.away.has(userId) ? "away" : "offline")
 
   const avatar = (p: ChatPerson | undefined, size = 18, dot = true) => <PresenceAvatar seed={p?.email ?? "?"} size={size} status={dot && p ? statusOf(p.id) : undefined} />
+  /** A DM's avatar: the other person, or Work Inbox's logo for its reminders conversation. */
+  const dmAvatar = (c: ChatChannel, size = 18, dot = true) => (c.name.startsWith("system:") ? <img src="/logo.svg" alt="" className="shrink-0 rounded-md" style={{ width: size, height: size }} /> : avatar(dmPerson(c), size, dot))
 
   const channelRow = (c: ChatChannel) => {
     const loud = !c.muted && (c.unread > 0 || c.mentions > 0)
@@ -624,7 +628,7 @@ export function ChatApp(props: ChatAppProps) {
     return (
       <RailItem
         key={c.id}
-        leading={c.kind === "dm" ? avatar(person) : c.private ? <Lock className="text-muted-foreground size-3.5 shrink-0" /> : <Hash className="text-muted-foreground size-3.5 shrink-0" />}
+        leading={c.kind === "dm" ? dmAvatar(c) : c.private ? <Lock className="text-muted-foreground size-3.5 shrink-0" /> : <Hash className="text-muted-foreground size-3.5 shrink-0" />}
         label={
           <span className={cn("flex items-center gap-1.5", loud && !active && "text-foreground font-semibold", c.muted && "opacity-60")}>
             <span className="truncate">{channelName(c)}</span>
@@ -750,9 +754,9 @@ export function ChatApp(props: ChatAppProps) {
 
   const conversation = channel ? (
     <section aria-label={label(channel)} className="flex min-w-0 flex-1 flex-col">
-      <header className="flex min-h-12 items-center gap-1.5 border-b px-2 py-2 md:px-4">
+      <header className="workspace-toolbar flex gap-1.5 border-b py-1.5">
         {backButton}
-        {channel.kind === "dm" ? avatar(dmPerson(channel), 22) : channel.private ? <Lock className="text-muted-foreground size-4" /> : <Hash className="text-muted-foreground size-4" />}
+        {channel.kind === "dm" ? dmAvatar(channel, 22) : channel.private ? <Lock className="text-muted-foreground size-4" /> : <Hash className="text-muted-foreground size-4" />}
         <div className="ml-0.5 flex min-w-0 flex-1 items-baseline gap-2">
           <h2 className="truncate text-[14px] font-semibold">{channelName(channel)}</h2>
           {channel.kind === "channel" ? (
@@ -890,7 +894,7 @@ export function ChatApp(props: ChatAppProps) {
               ) : page ? (
                 <div className="mb-4 px-4">
                   {channel.kind === "dm" ? (
-                    avatar(dmPerson(channel), 40, false)
+                    dmAvatar(channel, 40, false)
                   ) : (
                     <span className="bg-card text-muted-foreground flex size-10 items-center justify-center rounded-lg border">
                       {channel.private ? <Lock className="size-5" /> : <Hash className="size-5" />}
@@ -914,7 +918,9 @@ export function ChatApp(props: ChatAppProps) {
         <p aria-live="polite" className="text-muted-foreground flex h-5 items-center px-1 text-xs">
           {typingLine(channel.id) ? <span className="animate-in fade-in">{typingLine(channel.id)}…</span> : !connected ? t("Reconnecting…") : null}
         </p>
-        {channel.joined ? (
+        {channel.name.startsWith("system:") ? (
+          <p className="text-muted-foreground px-1 pb-2 text-xs">{t("Work Inbox sends your reminders here. Replies aren't read.")}</p>
+        ) : channel.joined ? (
           <Composer
             ref={composer}
             draftId={channel.id}
@@ -947,7 +953,7 @@ export function ChatApp(props: ChatAppProps) {
   const viewMeta = "view" in route ? VIEWS.find((v) => v.value === route.view)! : null
   const viewPane = viewMeta ? (
     <section aria-label={t(viewMeta.label)} className="flex min-w-0 flex-1 flex-col">
-      <header className="flex min-h-12 items-center gap-2 border-b px-2 py-2 md:px-4">
+      <header className="workspace-toolbar flex gap-2 border-b py-1.5">
         {backButton}
         <viewMeta.icon className="text-muted-foreground size-4" />
         <h2 className="text-[14px] font-semibold">{t(viewMeta.label)}</h2>
@@ -1007,7 +1013,7 @@ export function ChatApp(props: ChatAppProps) {
   const threadPane =
     threadId && channel ? (
       <aside aria-label={t("Thread")} className={cn("bg-background flex min-h-0 flex-col", !wide && "border-l", wide ? "h-full" : "absolute inset-0 z-30 motion-safe:animate-in motion-safe:slide-in-from-right-8 motion-safe:fade-in motion-safe:duration-200")}>
-        <header className="flex min-h-12 items-center gap-2 border-b px-3">
+        <header className="workspace-toolbar flex gap-2 border-b">
           {!wide ? (
             <Button variant="ghost" size="icon-sm" aria-label={t("Back to the channel")} onClick={closeThread}>
               <ArrowLeft />

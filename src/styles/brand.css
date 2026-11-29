@@ -102,7 +102,8 @@ body,
   .workspace-frame > * > [data-slot="rail"] {
     border-right-color: transparent;
   }
-  .workspace-frame > :not([data-slot="rail"], :has(> [data-slot="rail"]), input, [hidden], [aria-hidden="true"]) {
+  /* Modal dialogs can set aria-hidden on visible content. Only layout state should affect these panels. */
+  .workspace-frame > :not([data-slot="rail"], :has(> [data-slot="rail"]), input, [hidden], [inert]) {
     height: auto;
     align-self: stretch;
     margin: 0.5rem 0.5rem 0.5rem 0;
@@ -126,3 +127,32 @@ body,
   }
 }
 
+
+/* The panel's navigation bar (panel-router.tsx): shown only after 150 ms, so quick moves don't flash it. */
+.nav-progress {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 20;
+  height: 2px;
+  overflow: hidden;
+  opacity: 0;
+  animation: nav-progress-in 0s 150ms forwards;
+}
+.nav-progress::after {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  width: 35%;
+  background: var(--primary);
+  animation: nav-progress 1s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+@keyframes nav-progress-in {
+  to { opacity: 1; }
+}
+@keyframes nav-progress {
+  from { left: -35%; }
+  to { left: 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nav-progress::after { animation: none; left: 0; width: 100%; opacity: 0.5; }
+}

@@ -1,7 +1,7 @@
 /** Chat channels and DMs: lists with unread counts, create, join/leave, read, mute, members, DMs. */
 import { msg, t } from "@/lib/i18n/panel";
 import { env } from "cloudflare:workers";
-import { and, chatChannels, chatMembers, chatMentions, chatMessages, db, eq, gt, isNull, member, ne, sql } from "@/db";
+import { and, chatChannels, chatMembers, chatMentions, chatMessages, db, eq, gt, isNull, member, ne, or, sql } from "@/db";
 import { HttpError } from "@/lib/server/api";
 import { canManage } from "@/lib/server/roles";
 import { dmKey, slugifyChannel } from "@/lib/chat/rules";
@@ -79,7 +79,7 @@ export async function listChannels(v: ChatViewer): Promise<ChatChannel[]> {
           isNull(chatMessages.parentId),
           isNull(chatMessages.deletedAt),
           gt(chatMessages.createdAt, chatMembers.lastReadAt),
-          ne(chatMessages.authorId, v.userId),
+          or(isNull(chatMessages.authorId), ne(chatMessages.authorId, v.userId)),
         ),
       )
       .groupBy(chatMessages.channelId),
@@ -224,6 +224,22 @@ export async function openDm(v: ChatViewer, userIds: string[]) {
     await db.insert(chatMembers).values(people.map((userId) => ({ channelId: dm!.id, userId, orgId: v.orgId }))).onConflictDoNothing();
   }
   return getChannel(v, dm!.id);
+}
+
+/** A person's conversation with Work Inbox (CRM reminders): a DM keyed `system:<userId>` with them as its only member. */
+export async function systemDm(orgId: string, userId: string) {
+  const key = `system:${userId}`;
+  const find = () => db.select({ id: chatChannels.id }).from(chatChannels).where(and(eq(chatChannels.orgId, orgId), eq(chatChannels.dmKey, key)));
+  let [dm] = await find();
+  if (!dm) {
+    const id = crypto.randomUUID();
+    await db.batch([
+      db.insert(chatChannels).values({ id, orgId, kind: "dm", name: key, dmKey: key, private: true, createdBy: userId }).onConflictDoNothing(),
+      db.insert(chatMembers).values({ channelId: id, userId, orgId }).onConflictDoNothing(),
+    ]).catch(() => null);
+    [dm] = await find();
+  }
+  return dm!.id;
 }
 
 /** "Someone is typing": to the channel's audience only, so private channel ids never reach others. */

@@ -3,9 +3,21 @@
  * deleted after a day (daily task `demo`). The same build makes the org the marketing screenshots are taken in.
  * Demo orgs are marked by their slug (`demo-…`); their domain ends in `.example`, which can never receive real mail.
  */
+import { createDeal } from "@/lib/server/crm/deals";
+import { createCompany } from "@/lib/server/crm/companies";
+import { createPipeline, requirePipeline } from "@/lib/server/crm/pipelines";
+import { createTask } from "@/lib/server/crm/tasks";
+import { companyDomain } from "@/lib/crm/rules";
+import { addDate, addDocuments, createClient, getSettings as getCrmSettings } from "@/lib/server/crm/clients";
+import { sweepClientsOf } from "@/lib/server/crm/reminders";
+import { withLocale } from "@/lib/server/i18n";
 import { env } from "cloudflare:workers";
 import {
-  and, chatMessages, count, db, eq, gte, inArray, like, lt, mailboxAccess, mailboxes, mailDomains, mailThreads, member, organization, subscriptions, user,
+  and, chatMessages, collectionRecords, count, db, eq, gte, inArray, kbChunks, kbDocuments, like, lt, mailboxAccess, mailboxes, mailDomains, mailThreads, member, organization, subscriptions, user,
+  crmDeals,
+  crmClients,
+  crmClientDocuments,
+  crmActivity,
 } from "@/db";
 import { personalCalendar } from "@/lib/server/calendar/access";
 import { createEvent, rsvp } from "@/lib/server/calendar/events";
@@ -13,20 +25,27 @@ import { meetingNote } from "@/lib/server/calendar/meeting-notes";
 import { createChannel, openDm, patchChannel } from "@/lib/server/chat/channels";
 import { patchMessage, sendMessage } from "@/lib/server/chat/messages";
 import { addRelation } from "@/lib/server/collection-relations";
-import { addComment, addLink, createCollection, createRecord, type Collection } from "@/lib/server/collections";
+import { createAutomation } from "@/lib/server/collection-automations";
+import { createRecurrence } from "@/lib/server/collection-planning";
+import { createView } from "@/lib/server/collection-views";
+import { addComment, addLink, createCollection, createRecord, updateCollection, type Collection } from "@/lib/server/collections";
 import { importContacts } from "@/lib/server/contacts";
 import { createFolder as createDriveFolder, shareItem } from "@/lib/server/drive/items";
 import { putFile } from "@/lib/server/drive/uploads";
 import { setSignatureBrand, updateOwnMailbox } from "@/lib/server/mail/admin";
+import { saveAutoReply } from "@/lib/server/mail/auto-reply";
 import { viewerMailboxes, type Mailbox } from "@/lib/server/mail/access";
 import { saveDraft } from "@/lib/server/mail/drafts";
 import { assignLabel, saveFilter, saveLabel, saveTemplate } from "@/lib/server/mail/filters";
 import { handleOrgMail } from "@/lib/server/mail/store";
 import { createFolder as createNoteFolder, createNote, shareNote } from "@/lib/server/notes/notes";
 import { deleteOrganization } from "@/lib/server/org";
+import type { CollectionField } from "@/lib/collections/fields";
+import { chunkText } from "@/lib/knowledge/rules";
 import { refToken } from "@/lib/mentions";
 import * as EN from "./content";
 import * as PL from "./content-pl";
+import { pdf } from "./files";
 import { DEMO_SLUG, isDemoSlug } from "./guard";
 
 /** Demo orgs live this long, then the daily task deletes them. */
@@ -79,7 +98,7 @@ export async function createDemoOrg(opts: { domain?: string; locale?: DemoLocale
     ...(["anna", "diana", "tomasz"] as const).map((k) => db.insert(mailboxAccess).values({ mailboxId: supportId, userId: ids[k] })),
   ]);
   const as = (key: PersonKey): Viewer => ({ orgId, userId: ids[key], role: C.PEOPLE[key].role });
-  const ctx = { C, orgId, domain, ids, as, address };
+  const ctx = { C, orgId, domain, ids, as, address, locale: opts.locale ?? "en" };
 
   await seedMail(ctx);
   const drive = await seedDrive(ctx);
@@ -89,18 +108,22 @@ export async function createDemoOrg(opts: { domain?: string; locale?: DemoLocale
   const events = await seedCalendar(ctx);
   const tasks = await seedCollections(ctx);
   const notes = await seedNotes(ctx, { file: drive.contract, event: events.kickoff, record: tasks.copy });
-  await seedChat(ctx, { file: drive.brief, note: notes.client });
+  const channelId = await seedChat(ctx, { file: drive.brief, note: notes.client });
+  // After the records, so the rule doesn't fire on the story's own writes.
+  const status = tasks.collection.fields[0]!.id;
+  await createAutomation(ctx.as("marek"), tasks.collection.id, { trigger: { on: "changed", field: status, value: C.TASK_DONE }, action: { kind: "chat", channelId } });
+  await seedKnowledge(ctx);
   return { orgId, domain, userId: ids.anna, ownerId: ids.marek };
 }
 
-type Ctx = { C: Story; orgId: string; domain: string; ids: Record<PersonKey, string>; as: (k: PersonKey) => Viewer; address: (local: string) => string };
+type Ctx = { C: Story; orgId: string; domain: string; ids: Record<PersonKey, string>; as: (k: PersonKey) => Viewer; address: (local: string) => string; locale: DemoLocale };
 
 /** One message as an .eml (plain text, an optional PDF), placed by the import path: dated, flagged, no rules or pings. */
-async function deliver(ctx: Ctx, mail: { fromName: string; from: string; to: string; subject: string; text: string; date: Date; messageId: string; inReplyTo?: string; attach?: string }, flags: { unread?: boolean; starred?: boolean; spam?: boolean }) {
+async function deliver(ctx: Ctx, mail: { fromName: string; from: string; to: string; subject: string; text: string; date: Date; messageId: string; inReplyTo?: string; attach?: string; auto?: boolean }, flags: { unread?: boolean; starred?: boolean; spam?: boolean }) {
   const C = ctx.C;
   const head = [
     `From: ${mail.fromName} <${mail.from}>`, `To: ${mail.to}`, `Subject: ${mail.subject}`, `Date: ${mail.date.toUTCString()}`,
-    `Message-ID: ${mail.messageId}`, ...(mail.inReplyTo ? [`In-Reply-To: ${mail.inReplyTo}`, `References: ${mail.inReplyTo}`] : []), "MIME-Version: 1.0",
+    `Message-ID: ${mail.messageId}`, ...(mail.inReplyTo ? [`In-Reply-To: ${mail.inReplyTo}`, `References: ${mail.inReplyTo}`] : []), ...(mail.auto ? ["Auto-Submitted: auto-replied"] : []), "MIME-Version: 1.0",
   ];
   const utf8 = "Content-Type: text/plain; charset=utf-8\r\nContent-Transfer-Encoding: 8bit";
   let body: string;
@@ -113,7 +136,7 @@ async function deliver(ctx: Ctx, mail: { fromName: string; from: string; to: str
     ].join("\r\n");
   } else body = `${utf8}\r\n\r\n${mail.text}\r\n`;
   const raw = new TextEncoder().encode(`${head.join("\r\n")}\r\n${body}`);
-  const headers = new Headers({ from: mail.from, to: mail.to, subject: mail.subject, date: mail.date.toUTCString(), "message-id": mail.messageId });
+  const headers = new Headers({ from: mail.from, to: mail.to, subject: mail.subject, date: mail.date.toUTCString(), "message-id": mail.messageId, ...(mail.auto ? { "auto-submitted": "auto-replied" } : {}) });
   let rejected: string | null = null;
   await handleOrgMail(
     { to: mail.to.replace(/^.*<|>$/g, ""), from: mail.from, raw: new Blob([raw]).stream(), rawSize: raw.byteLength, headers, setReject: (r: string) => void (rejected = r) },
@@ -159,6 +182,13 @@ async function seedMail(ctx: Ctx) {
   await saveTemplate(anna, { mailboxId: annaBox.id, ...C.TEMPLATES.anna });
   await setSignatureBrand(ctx.orgId, { company: C.ORG_NAME, website: "https://workinbox.io", color: "#ff6b5b", footer: C.SIGNATURE_FOOTER });
   await updateOwnMailbox([annaBox.id], annaBox.id, { signatureCard: { name: C.PEOPLE.anna.name, role: C.PEOPLE.anna.title, phone: "+48 600 100 200" } });
+
+  // Marek's out-of-office, on for two days (his reply to Anna is in MAIL).
+  const marekBoxes = await viewerMailboxes(ctx.as("marek"));
+  await saveAutoReply(marekBoxes, {
+    mailboxId: marekBoxes.find((b) => b.address === ctx.address("marek"))!.id, enabled: true, ...C.OUT_OF_OFFICE,
+    startsAt: minutesAgo(120), endsAt: minutesAgo(-2 * 1440),
+  });
 
   // Drafts: one of Anna's own, one an AI app left, and Diana answering in support@ ("Draft by Diana").
   const owner = (k: PersonKey) => viewerMailboxes(ctx.as(k)).then((boxes) => ({ orgId: ctx.orgId, userId: ctx.ids[k], boxes }));
@@ -228,11 +258,24 @@ async function seedCollections(ctx: Ctx) {
   const C = ctx.C;
   const marek = ctx.as("marek");
   const day = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
-  const tasks = await createCollection(marek, { name: C.TASKS, fields: C.TASK_FIELDS });
+  // Two-week cycles from this week's Monday (open tasks in cycle 1) and triage for what AI apps and API keys add.
+  const monday = new Date();
+  monday.setUTCDate(monday.getUTCDate() - ((monday.getUTCDay() + 6) % 7));
+  const created = await createCollection(marek, { name: C.TASKS, fields: C.TASK_FIELDS });
+  const [statusF, , , priorityF, labelsF] = created.fields as [CollectionField, CollectionField, CollectionField, CollectionField, CollectionField];
+  const T = C.TASK_TEMPLATE;
+  const tasks = await updateCollection(marek, created.id, {
+    settings: {
+      cycles: { weeks: 2, start: monday.toISOString().slice(0, 10) }, triage: true,
+      sla: { field: priorityF.id, hours: { [priorityF.options![0]!]: 24, [priorityF.options![1]!]: 72 } },
+      templates: [{ name: T.name, title: T.title, values: { [statusF.id]: T.status, [priorityF.id]: T.priority, [labelsF.id]: [T.label] } }],
+    },
+  });
+  const backlog = tasks.fields[0]!.options![0];
   const records = new Map<string, string>();
   // Oldest first: the board puts new records on top.
   for (const [title, status, who, due, priority, labels] of [...C.TASK_ROWS].reverse()) {
-    const r = await createRecord(ctx.orgId, tasks, ctx.ids.tomasz, { title, values: byOrder(C.TASK_FIELDS, [status, ctx.ids[who], day(due), priority, labels]) });
+    const r = await createRecord(ctx.orgId, tasks, ctx.ids.tomasz, { title, values: byOrder(C.TASK_FIELDS, [status, ctx.ids[who], day(due), priority, labels]), cycle: status === backlog ? null : 1 });
     records.set(title, r.id);
   }
   const id = (title: string) => records.get(title)!;
@@ -241,10 +284,17 @@ async function seedCollections(ctx: Ctx) {
   await addRelation(ctx.as("tomasz"), tasks, id(C.BLOCKED[0]), { to: id(C.BLOCKED[1]), kind: "blockedBy" });
   await addLink(ctx.orgId, tasks, id(C.COPY_TASK), "https://github.com/acme/web/pull/482", ctx.ids.diana);
   for (const [who, text] of C.TASK_COMMENTS) await comment(ctx, tasks, id(C.COPY_TASK), who, mention(ctx, text));
+  await createRecord(ctx.orgId, tasks, null, { title: C.TRIAGE_TASK, values: {} }, { triage: true });
+  // The urgent bug came in 30 hours ago, so it's past its one-day SLA.
+  const urgent = C.TASK_ROWS.find((r) => r[4] === priorityF.options![0])!;
+  await db.update(collectionRecords).set({ createdAt: minutesAgo(30 * 60) }).where(eq(collectionRecords.id, id(urgent[0])));
+  // Every Monday a new status report; the first one is on the board already.
+  const weekly = await createRecord(ctx.orgId, tasks, ctx.ids.tomasz, { title: C.WEEKLY_TASK, values: byOrder(C.TASK_FIELDS, [C.TASK_TEMPLATE.status, ctx.ids.tomasz, day(0)]), cycle: 1 });
+  const nextMonday = new Date(monday.getTime() + 7 * 86_400_000).toISOString().slice(0, 10);
+  await createRecurrence(ctx.orgId, tasks, ctx.ids.tomasz, { recordId: weekly.id, every: 1, unit: "week", start: nextMonday });
+  await createView(marek, tasks, { name: C.TASK_VIEW, config: { layout: "board", group: tasks.fields[1]!.id }, team: true });
 
-  const deals = await createCollection(marek, { name: C.DEALS, fields: C.DEAL_FIELDS });
-  for (const [title, stage, company, value, owner, contact] of C.DEAL_ROWS)
-    await createRecord(ctx.orgId, deals, ctx.ids.marek, { title, values: byOrder(C.DEAL_FIELDS, [stage, company, value, ctx.ids[owner], contact, day(14)]) });
+  await seedCrm(ctx, day);
 
   const rentals = await createCollection(marek, { name: C.RENTALS, fields: C.RENTAL_FIELDS, icon: "package", color: "#d97706" });
   for (const [title, status, category, who, customer, back, rate, serial] of [...C.RENTAL_ROWS].reverse())
@@ -252,7 +302,55 @@ async function seedCollections(ctx: Ctx) {
       title,
       values: byOrder(C.RENTAL_FIELDS, [status, category, who ? ctx.ids[who] : null, customer, back === null ? null : day(back), rate, serial]),
     });
-  return { copy: { id: id(C.COPY_TASK), title: C.COPY_TASK } };
+  return { copy: { id: id(C.COPY_TASK), title: C.COPY_TASK }, collection: tasks };
+}
+
+/**
+ * The CRM: one pipeline named and staged like the story's deals (Lead, Qualified, Proposal, Won, Lost in its
+ * language), the deals with their contact and company, a stale proposal, a call logged and a task for Anna.
+ */
+async function seedCrm(ctx: Ctx, day: (n: number) => string) {
+  const { C } = ctx;
+  const STAGES = [[10, "open", 14], [25, "open", 14], [50, "open", 10], [100, "won", 0], [0, "lost", 0]] as const;
+  const names = C.DEAL_FIELDS[0]!.options!;
+  const pipelineId = await createPipeline(ctx.orgId, { name: C.DEALS, stages: names.map((name, i) => ({ name, probability: STAGES[i]![0], kind: STAGES[i]![1], rotDays: STAGES[i]![2] })) });
+  const { stages } = await requirePipeline(ctx.orgId, pipelineId);
+  const deals: Record<string, string> = {};
+  for (const [title, stage, company, value, owner, contact] of C.DEAL_ROWS) {
+    const co = await createCompany(ctx.orgId, { name: company, domain: companyDomain(contact) ?? undefined }, ctx.ids.marek);
+    const d = await createDeal(ctx.orgId, { title, value: value * 100, currency: "EUR", pipelineId, stageId: stages[names.indexOf(stage)]!.id, ownerId: ctx.ids[owner], companyId: co.id, contactEmail: contact, expectedClose: day(14), source: "manual" }, ctx.ids.marek);
+    deals[title] = d.id;
+  }
+  const proposal = C.DEAL_ROWS[1];
+  // The proposal has waited 12 days, past its stage's 10: it shows as stale and its owner hears about it.
+  await db.update(crmDeals).set({ stageChangedAt: minutesAgo(12 * 24 * 60), updatedAt: minutesAgo(12 * 24 * 60) }).where(eq(crmDeals.id, deals[proposal![0]]!));
+  await createTask(ctx.orgId, { title: proposal![0], dealId: deals[proposal![0]]!, assigneeId: ctx.ids.anna, dueAt: Date.now() + 86_400_000 }, ctx.ids.marek);
+  await withLocale(ctx.locale, () => seedClients(ctx));
+}
+
+/** Anna's clients: Felix with documents missing and a renewal soon, Marta up to date, Peter (phone only) due a call. */
+async function seedClients(ctx: Ctx) {
+  const { C } = ctx;
+  const anna = { orgId: ctx.orgId, userId: ctx.ids.anna, role: "member" as const };
+  await getCrmSettings(ctx.orgId);
+  const [felix, marta] = [C.DEAL_ROWS[1]![5], C.DEAL_ROWS[0]![5]];
+  const f = await createClient(anna, { email: felix, ownerId: ctx.ids.anna });
+  const m = await createClient(anna, { email: marta, ownerId: ctx.ids.anna });
+  const p = await createClient(anna, { name: C.CRM_PHONE_CLIENT[0], phone: C.CRM_PHONE_CLIENT[1], ownerId: ctx.ids.anna });
+  await addDocuments(ctx.orgId, f.id, C.CLIENT_DOCS);
+  const soon = new Date(Date.now() + 5 * 86_400_000).toISOString().slice(0, 10);
+  await addDate(ctx.orgId, f.id, { label: C.CLIENT_DATE, date: soon, yearly: false, remindDays: 14 });
+  const back = (days: number) => new Date(Date.now() - days * 86_400_000);
+  await db.batch([
+    db.update(crmClients).set({ status: "active", note: C.CRM_CLIENT_NOTE, lastContactAt: back(35), createdAt: back(60) }).where(eq(crmClients.contactId, f.id)),
+    db.update(crmClients).set({ status: "active", lastContactAt: back(2), createdAt: back(90) }).where(eq(crmClients.contactId, m.id)),
+    db.update(crmClients).set({ createdAt: back(60) }).where(eq(crmClients.contactId, p.id)),
+    db.insert(crmActivity).values({ orgId: ctx.orgId, contactId: p.id, kind: "call", actorId: ctx.ids.anna, data: { text: C.CRM_CLIENT_NOTE }, at: back(35) }),
+    db.update(crmClientDocuments).set({ requestedAt: back(12) }).where(eq(crmClientDocuments.contactId, f.id)),
+    db.update(crmClientDocuments).set({ receivedAt: back(9) }).where(and(eq(crmClientDocuments.contactId, f.id), eq(crmClientDocuments.name, C.CLIENT_DOCS[0]!))),
+  ]);
+  // Anna sees the reminders right away: in the bell and from Work Inbox in Chat (mail to .example goes nowhere).
+  await sweepClientsOf(ctx.orgId, { bell: true, email: false, dm: true, channelId: null });
 }
 
 /** Values in the fields' order, keyed by field name (the stories' field names differ by language). */
@@ -315,6 +413,26 @@ async function seedChat(ctx: Ctx, refs: { file: Ref; note: Ref }) {
   // Messages carry their arrival time; put them back at story time. Anna has read the older ones.
   for (const [id, ago] of stamps) await db.update(chatMessages).set({ createdAt: minutesAgo(ago) }).where(eq(chatMessages.id, id));
   await patchChannel(p.anna, general.id, { action: "read" });
+  return channel.id;
+}
+
+/** Knowledge base files as if Marek uploaded and the job read them: no AI calls, no vectors (questions are blocked in the demo). */
+async function seedKnowledge(ctx: Ctx) {
+  for (const [i, k] of ctx.C.KNOWLEDGE.entries()) {
+    const id = crypto.randomUUID();
+    const r2Key = `knowledge/${ctx.orgId}/${id}`;
+    const title = k.file.replace(/\.pdf$/, "");
+    const bytes = pdf(title, k.lines);
+    await env.FILES.put(r2Key, bytes, { httpMetadata: { contentType: "application/pdf" } });
+    const chunks = chunkText(`# ${title}\n\n${k.lines.join("\n\n")}`);
+    await db.batch([
+      db.insert(kbDocuments).values({
+        id, orgId: ctx.orgId, title, fileName: k.file, mediaType: "application/pdf", size: bytes.byteLength, r2Key, status: "ready",
+        category: k.category, summary: k.summary, tags: k.tags, chunkCount: chunks.length, createdBy: ctx.ids.marek, createdAt: minutesAgo((i + 1) * 1440),
+      }),
+      ...chunks.map((text, n) => db.insert(kbChunks).values({ id: `${id}:${n}`, orgId: ctx.orgId, documentId: id, position: n, text })),
+    ]);
+  }
 }
 
 /** Deletes a demo org with its people and files. Refuses anything that isn't a demo org. */
@@ -323,7 +441,7 @@ export async function deleteDemoOrg(orgId: string) {
   if (!org) return;
   if (!isDemoSlug(org.slug)) throw new Error(`Not a demo org: ${orgId}`);
   const people = await db.select({ id: member.userId }).from(member).where(eq(member.organizationId, orgId));
-  for (const prefix of ["mail-raw", "mail-html", "attachments", "drive", "drive-snapshots"]) {
+  for (const prefix of ["mail-raw", "mail-html", "attachments", "drive", "drive-snapshots", "knowledge"]) {
     let cursor: string | undefined;
     do {
       const page = await env.FILES.list({ prefix: `${prefix}/${orgId}/`, cursor });

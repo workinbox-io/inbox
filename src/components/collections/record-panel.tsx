@@ -407,7 +407,7 @@ export function RecordPanel({ collection, record, people, readOnly, full, onTogg
 
   return (
     <aside aria-label={isNew ? t("New record") : record.title} data-record-panel className="bg-background flex h-full flex-col">
-      <header className="flex h-12 shrink-0 items-center gap-1 border-b px-3">
+      <header className="workspace-toolbar flex gap-1 border-b">
         <span className="text-muted-foreground flex min-w-0 flex-1 items-center gap-1.5 truncate text-xs">
           <span className="min-w-8 truncate">{collection.name}</span>
           {parentId && !isNew ? <><span aria-hidden>›</span><button type="button" onClick={() => onOpenRecord(parentId, collection.id)} className="hover:text-foreground max-w-32 truncate">{parentTitle?.(parentId) ?? t("Parent record")}</button></> : null}

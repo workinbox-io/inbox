@@ -78,6 +78,10 @@ Plan and phases: see the project plan; phase 1 (domains, mailboxes, mail) is in 
   `ADMIN_EMAILS` (analytics, staff mailboxes; 404 for everyone else). `context.area` picks the frame; members asking for
   `/admin` land on `/app/mail`. Entry: account menu "Admin console", ⌘K, "Go to apps" in the sidebar and overview. Old addresses
   (`/app`, `/app/billing`, `/app/admin*`, `/app/view`, `/app/settings/*`) redirect in `legacyRedirect`.
+- Loading (`components/app/app-skeleton.tsx`, mock-up `design/app-loading/`): the first document's fallback (`PanelPage.astro`)
+  is the frame with a static app rail and the app's skeleton (`AppSkeleton`, no JS), and `ScreenSkeleton` is the same
+  skeleton as `Screen`'s Suspense fallback, so nothing jumps; a new app = a `VARIANTS` entry. The rail's app chunks are
+  fetched while idle (`workspaceApps` in `panel-router.tsx`); the navigation bar (`.nav-progress`, brand.css) shows after 150 ms.
 - UI kit in `components/workspace/` (extracted from Mail, so new apps look like Inbox): `AppFrame` (an app's frame), `Rail`/`RailAction`/`RailItem`/`RailSection`, `ListPane`/`ListHeader`/`ListSearch`/
   `ListRow`/`ListEmpty`, `SplitView` (resizable list + detail from md, one of them on phones), `DetailHeader`/
   `IconAction`, `ui.tsx` (`Kbd`, `tint`, `WORKSPACE_COLORS`, `useMediaQuery`, `isTyping`, `useMounted`), and the Astro
@@ -94,7 +98,7 @@ Plan and phases: see the project plan; phase 1 (domains, mailboxes, mail) is in 
   Never a second palette of its own.
 - One file viewer (`workspace/file-viewer.tsx`, `FileViewer`): full screen like Google's, used by Drive's Quick look,
   mail attachments and chat files. Images with zoom, PDF inline (attachments serve PDFs inline, `?download=1` saves),
-  video/audio, text as a page, CSV as a sheet (`lib/csv.ts`), else a "No preview" card. `FileBadge` = the coloured
+  video/audio, text as a page, CSV as a sheet (`lib/csv.ts`), else a "No preview" card. A file's `highlight` (a knowledge base source) is marked and scrolled to in text (`findPassage`, `lib/passage.ts`) and passed to PDFs as `#search=`. `FileBadge` = the coloured
   type tile for attachment cards.
 - Row actions are defined once as `MenuAction[]` (`workspace/action-menu.tsx`, `cleanActions` drops hidden ones) and
   shown two ways: right-click / long press (`ActionMenu`) and the "…" on hover (`ActionMenuButton`). `ListRow` and
@@ -282,6 +286,9 @@ Plan and phases: see the project plan; phase 1 (domains, mailboxes, mail) is in 
   apps, model-visible for API keys (`toolVisibility`). `mail_search` renders `widgets/mail-threads.tsx`;
   `mail_read_thread` returns text without quoted history, capped per message. ChatGPT directory listing and its
   marketing (`/chatgpt`, `/vs` row, llms.txt) come only after OpenAI approves the app.
+- Mail setup for owners/admins (`src/mcp/mail-admin.ts`, in the workspace module, `manage: true`): `mail_domains_list`,
+  `mail_domain_add`/`_check`/`_connect_cloudflare` (token used once, never stored or logged), `_set_catch_all`,
+  `mailbox_create_shared`, `mailbox_access_grant`/`_revoke`; thin wrappers over `lib/server/mail/admin.ts`.
 - ChatGPT directory: `chatgpt-app/` (plugin ZIP sources, demo `.mbox`, release steps in its README). OpenAI's rules:
   explicit annotations (`persists` = saves without write scope), no internal ids in results, no upsells in tool text.
 
@@ -374,14 +381,70 @@ Plan and phases: see the project plan; phase 1 (domains, mailboxes, mail) is in 
   `collection_create/update`, `collection_records_search`, `collection_record_get/create/update/delete/restore/relate`;
   descriptions as Markdown, records carry `key`).
 
+## CRM (product)
+
+- Optional app `crm` (`/app/crm`, `components/crm/crm-app.tsx`), the whole org reads and edits it (like Contacts).
+  Tables `src/db/schema/crm.ts`: `crm_pipelines` + `crm_stages` (probability, kind open|won|lost, `rot_days`; the
+  default pipeline is made lazily by `listPipelines`), `crm_companies` (one per domain), `crm_company_contacts`
+  (contact → company), `crm_deals` (value in cents, one currency per org, `position` on the board, `stage_changed_at`,
+  `closed_at`, soft `deleted_at`, `last_client_mail_at`/`nudged_at` for the sweep), `crm_deal_contacts`, `crm_activity`
+  (created/stage/won/lost/field/note/call/meeting: the timeline and the reports' time in stage), `crm_tasks`,
+  `crm_automations`, `crm_forms`. People are `contacts` rows, never copied; mail and meetings are read live
+  (`lib/server/crm/timeline.ts`, scoped by `viewerMailboxes`).
+- Pure rules `lib/crm/{rules,forms,import}.ts` (money, column sums, stale, forecast, win rate, time in stage, task
+  buckets, lead form, CSV column guessing), `test/crm.test.ts`. Server `lib/server/crm/*`: `deals.ts` (writes log
+  activity, `publish({ type: "crm" })`, queue `crm.automation`), `companies.ts` (`companyForEmail` finds or makes one
+  from the domain, free mail none), `pipelines.ts`, `tasks.ts`, `automations.ts` (rules + hourly `sweepDeals`: stale
+  and quiet clients tell the owner once), `reports.ts`, `forms.ts`, `import.ts` (CSV rows, or an old "Deals"
+  collection by field names), `summary.ts` (Workers AI, not stored, blocked in the demo).
+- UI: views `?view=board|list|companies|tasks|reports|trash`, `?deal=`, `?company=`, `?pipeline=`, `?new=1`; the board
+  drags with native DnD and `positionBetween`; deal panel `deal-panel.tsx` (fields, people by e-mail, tasks, log box,
+  timeline, AI summary, Won/Lost); settings dialog `settings.tsx` (stages, automations, lead forms for owners/admins,
+  import). Mail's sender panel and the contact view show the person's deals and "Add deal" (`sender-deals.tsx`).
+  Mention kind `deal` (`/app/open/deal/<id>`).
+- Lead forms: `/f/<token>` (`pages/f/[token].astro`), honeypot `website`, rate-limited per IP and form; embedded as an
+  iframe (the middleware skips `X-Frame-Options` for `/f/`, a cross-site POST would fail Astro's origin check).
+- Clients (`?view=clients`, `?client=<contactId>`, `components/crm/clients.tsx`): `crm_clients` (PK = contact id, owner,
+  status, `follow_up_days` or the org default, `last_contact_at` = newest mail either way / note / call, refreshed by
+  the sweep), `crm_client_dates`, `crm_client_documents` (checklist; a file uploaded with `uploadToDrive` into the
+  client's folder "Clients/<name>", team-shared, made by `clientFolder`), `crm_settings` (defaults, channels, document
+  checklists), `crm_reminder_log` (one row per `<subject>:<reason>:<period>`, `reminderKey` in `lib/crm/reminders.ts`).
+  `lib/server/crm/reminders.ts`: hourly `sweepClients` (quiet / card date / missing docs) and `remindDueTasks` go
+  through `deliverReminders`: bell (`notify`), one e-mail per owner (`crmReminderEmail`), a DM from Work Inbox
+  (`systemDm`, dm_key `system:<userId>`) and a team channel post with the owner mentioned (`postSystemMessage`,
+  `chat_messages.system`, author null, shown as Work Inbox). Views share `components/crm/ui.tsx` (`CrmView`,
+  `SectionCard`, `FieldGrid`, `PanelTitle`): keep new CRM screens on it.
+- Crons: every minute `remindDueTasks`, hourly `sweepDeals` and `sweepClients`, daily `crmTrash` (30 days). API `/api/app/crm/*`,
+  `/api/v1/crm/{deals,companies}`; MCP `src/mcp/crm.ts`. The demo seeds a pipeline named and staged from the story's
+  `DEAL_FIELDS`/`DEAL_ROWS` (`seedCrm`) and three clients (`seedClients`: documents missing, a renewal, a phone-only
+  client due a call) whose reminders reach the bell and Chat at once.
+
+## Knowledge base (product)
+
+- Optional app `knowledge` (`/app/knowledge`, `components/knowledge/knowledge-app.tsx`): one base per org, owners/admins
+  upload files (PUT raw body ≤ 10 MB, `X-Filename`), everyone asks. Tables `src/db/schema/knowledge.ts` (`kb_documents`,
+  `kb_chunks`; file in R2 at `knowledge/<org>/<id>`).
+- Job `knowledge.index` (`indexDocument`, `lib/server/knowledge.ts`): text via `env.AI.toMarkdown` (text files read
+  as is) → `chunkText` → `@cf/baai/bge-m3` embeddings → Vectorize `KNOWLEDGE_INDEX` (index `inbox-knowledge`, 1024
+  dims, cosine, **namespace = org id**, vector id = chunk id `<doc>:<n>`) → one model call for category/summary/tags.
+  Failures land on the document (`status: failed`), not retried.
+- Answers (`askKnowledge`, `POST /api/app/knowledge/ask`): top 8 chunks, below `KB_MIN_SCORE` → "I don't know"
+  without a model call; else the model answers only from numbered fragments, citing `[n]`; `NO_ANSWER` or no citation
+  = "I don't know" (`parseAnswer`). Pure rules `lib/knowledge/rules.ts` (`test/knowledge.test.ts`).
+- The questions pane is shadcn's AI chat set (`components/ui/message-scroller.tsx`, `message.tsx`, `bubble.tsx`, behaviour
+  from `@shadcn/react`; prompt = `InputGroup`): reuse it for any future in-app AI chat.
+- Vectorize has no local mode: indexing and questions fail in `pnpm dev` unless the binding gets `remote: true`. The
+  index is created once per account (`wrangler vectorize create inbox-knowledge --dimensions=1024 --metric=cosine`,
+  also in `pnpm setup`). Blocked in the demo (`lib/demo.ts`).
+
 ## Public demo (product)
 
-- "Try the demo" (hero form, header link → `pages/demo.astro`): a POST builds a fresh org per visitor
+- "Try the demo" (hero form, header link → `pages/demo.astro`, Polish `pages/pl/demo.astro`, both `components/site/DemoPage.astro`; the POST is `openDemo` in `lib/server/demo/page.ts`): builds a fresh org per visitor
   (`createDemoOrg`, `lib/server/demo/seed.ts`) from the story in `demo/content.ts` (Brightloop campaign at "Acme Studio"; Polish
-  copy `content-pl.ts`, same shape, picked by the page's language: `/demo?lang=` from the site, cookie or browser; change both,
+  copy `content-pl.ts`, same shape, picked by the page's address: `/pl/demo`, or `?lang=` on a form posted from elsewhere (a GET with `?lang=pl` redirects); change both,
   `test/demo.test.ts` compares them)
   through the apps' own server functions: mail via `handleOrgMail`'s import path, drafts, labels, templates, drive files
-  (generated PDF/CSV/TXT), notes, calendar with a meeting note, contacts, Tasks, Deals and Equipment rental collections, chat with mentions,
+  (generated PDF/CSV/TXT), notes, calendar with a meeting note, contacts, Tasks (cycles, triage, a team view, a rule), Deals and Equipment rental collections, chat with mentions, knowledge base files (rows written as already indexed, no AI calls),
   so the bell has items. The visitor is Anna (member); Marek is the owner. Session made with Better Auth's
   `internalAdapter.createSession`, no passwords. Per IP limit (`AUTH_RATE_LIMIT`, `demo:<ip>`) and 500 orgs a day.
 - Marked by slug `demo-…`; domain `acme-<hex>.example`, so people's addresses can never receive mail. Plan row
@@ -440,6 +503,8 @@ Plan and phases: see the project plan; phase 1 (domains, mailboxes, mail) is in 
   `pnpm release:public ["message"]` (`scripts/release-public.sh`, pushes `origin/main`'s tree as one commit on top of
   `public/main`). Outside PRs on the public repo: apply their diff here (`gh pr diff <n> -R workinbox-io/inbox | git apply`),
   credit them with `Co-Authored-By`, close the PR with "included in the next release".
+  The public history was reset on 2026-11-26 to one "Initial commit" (d103821); never push branches or private
+  commits there, only release commits (closed PRs #1–#11 and one fork still hold the old history).
 - OpenSEO project "WorkInbox" (US/en) holds the keyword research and context.
 
 ## Template

@@ -34,9 +34,9 @@ import {
 } from "@/lib/collections/fields";
 import { CREATED, diffRecord } from "@/lib/collections/activity";
 import { NONE } from "@/lib/collections/board";
-import { settingsSchema, type CollectionSettings, type SettingsInput } from "@/lib/collections/settings";
+import { settingsSchema, today, type CollectionSettings, type SettingsInput } from "@/lib/collections/settings";
 import { GIT_STEPS } from "@/lib/collections/git";
-import { normalizeView, type FilterRule } from "@/lib/collections/view-config";
+import { normalizeView, resolveDay, type FilterRule } from "@/lib/collections/view-config";
 import { isOrgAttachmentUrl } from "@/lib/uploads";
 import { parseId, PREFIX, prefixFrom } from "@/lib/collections/ids";
 import { atLeast, canManageNote, noteRole, type NoteRole, type NoteSharing } from "@/lib/notes/access";
@@ -342,11 +342,11 @@ function ruleSql(field: CollectionField, rule: FilterRule): SQL {
       return rule.op === "is" ? cond : sql`NOT ${cond}`;
     }
     case "before":
-      return sql`${val} < ${String(rule.value)}`;
+      return sql`${val} < ${resolveDay(rule.value, today(new Date(), false)) ?? ""}`;
     case "after":
-      return sql`${val} > ${String(rule.value)}`;
+      return sql`${val} > ${resolveDay(rule.value, today(new Date(), false)) ?? "9999"}`;
     case "overdue":
-      return sql`${val} < ${new Date().toISOString().slice(0, 10)}`;
+      return sql`${val} < ${today(new Date(), false)}`;
     case "lt":
       return sql`${val} < ${Number(rule.value)}`;
     case "gt":

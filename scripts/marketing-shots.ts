@@ -21,8 +21,12 @@ import sharp from "sharp";
 
 // `--lang pl`: the Polish story (content-pl.ts), the demo org seeded in Polish (user.locale = pl, so the app speaks it), files get a -pl suffix.
 const LANG = process.argv.includes("--lang") ? process.argv[process.argv.indexOf("--lang") + 1] : "en";
-// The demo content files import "./files" without an extension, which plain node can't resolve: try ".ts" for those.
-registerHooks({ resolve: (spec, ctx, next) => { try { return next(spec, ctx); } catch (e) { if (spec.startsWith(".")) return next(`${spec}.ts`, ctx); throw e; } } });
+// The demo content files import "./files" and "@/lib/…" without an extension, which plain node can't resolve: map "@/" to src/, try ".ts".
+const SRC = new URL("../src/", import.meta.url).href;
+registerHooks({ resolve: (spec, ctx, next) => {
+  if (spec.startsWith("@/")) spec = SRC + spec.slice(2);
+  try { return next(spec, ctx); } catch (e) { if (/^(\.|file:)/.test(spec)) return next(`${spec}.ts`, ctx); throw e; }
+} });
 const { CHANNEL, CLIENT_NOTE, CONTACT_GROUP, CONTRACT_SUBJECT, PROJECT_FOLDER, SUPPORT, SUPPORT_SUBJECT, TASKS } = await import(
   LANG === "pl" ? "../src/lib/server/demo/content-pl.ts" : "../src/lib/server/demo/content.ts"
 );

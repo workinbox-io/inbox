@@ -95,7 +95,7 @@ const github = `<svg class="size-5 shrink-0" viewBox="0 0 24 24" fill="currentCo
               {`${t("Mail on your domain, chat, notes, calendar and files, set up this afternoon.")} ${t("Up to {n} people free, for good.", { n: FREE_PEOPLE })}`}
             </Text>
             <div class="flex flex-col justify-center gap-3 mt-8 sm:flex-row">
-              <Button isLink={true} href={`/demo?lang=${locale}`} size="lg" variant="muted">{t("Try the demo")}</Button>
+              <Button isLink={true} href={lp(locale, "/demo")} size="lg" variant="muted">{t("Try the demo")}</Button>
               <Button isLink={true} href="/signup" size="lg" variant="accent">{t("Start free")}</Button>
             </div>
             <p class="mt-5 text-sm text-white/80">

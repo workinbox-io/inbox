@@ -33,6 +33,8 @@ export interface ChatMessage {
   channelId: string;
   parentId: string | null;
   authorId: string | null;
+  /** Posted by Work Inbox itself (reminders), shown with its name and logo. */
+  system?: boolean;
   text: string;
   files: ChatFile[];
   reactions: Reaction[];
@@ -68,4 +70,6 @@ export type ChatEvent =
   /** Something new for the bell (lib/server/notifications.ts); the browser refetches it. */
   | { type: "notification" }
   /** Records of a collection changed (lib/server/collections.ts `publishRecords`); open boards refetch them. */
-  | { type: "collection"; collectionId: string; recordIds: string[]; deleted?: boolean; reload?: boolean; by: string | null };
+  | { type: "collection"; collectionId: string; recordIds: string[]; deleted?: boolean; reload?: boolean; by: string | null }
+  /** CRM deals changed (lib/server/crm/deals.ts); an open board refetches them. */
+  | { type: "crm"; dealIds: string[]; deleted?: boolean; by: string | null };

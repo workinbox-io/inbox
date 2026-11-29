@@ -8,7 +8,8 @@ import { ChevronLeft, ChevronRight, Plus } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { ActionMenu, type MenuAction } from "@/components/workspace/action-menu"
-import { useMediaQuery } from "@/components/workspace/ui"
+import { weekStart } from "@/components/ui/date-time-picker"
+import { useMediaQuery, useMounted } from "@/components/workspace/ui"
 import { isClosed, statusFieldOf, type FieldValue } from "@/lib/collections/fields"
 import { today } from "@/lib/collections/settings"
 import type { ViewConfig } from "@/lib/collections/view-config"
@@ -51,8 +52,9 @@ export function RecordCalendar({ collection, records, config, openId, onOpen, on
   }, [records, field])
 
   const firstOfMonth = dayOf(`${month}-01`)
-  // Monday on or before the 1st; getUTCDay: 0 = Sunday.
-  const gridStart = firstOfMonth - ((new Date(firstOfMonth * DAY).getUTCDay() + 6) % 7)
+  // The week's first day (the locale's, Monday on the server) on or before the 1st; getUTCDay: 0 = Sunday.
+  const first = useMounted() ? weekStart() : 1
+  const gridStart = firstOfMonth - ((new Date(firstOfMonth * DAY).getUTCDay() - first + 7) % 7)
   const cells = Array.from({ length: 42 }, (_, i) => isoOf(gridStart + i))
   const step = (n: number) => {
     const [y, m] = month.split("-").map(Number) as [number, number]

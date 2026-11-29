@@ -13,6 +13,8 @@ import { runAutomation } from "@/lib/server/collection-automations";
 import { applyGitEvents } from "@/lib/server/collection-git";
 import type { GitEvent } from "@/lib/collections/git";
 import { memberLeft } from "@/lib/server/member-left";
+import { indexDocument } from "@/lib/server/knowledge";
+import { runCrmAutomations, type CrmEvent } from "@/lib/server/crm/automations";
 
 export interface AppJobs {
   "mail.send": { id: string };
@@ -31,6 +33,10 @@ export interface AppJobs {
   "collections.git": { orgId: string; collectionId: string; events: GitEvent[] };
   /** Someone left or was removed from an org (lib/server/member-left.ts). */
   "org.memberLeft": { orgId: string; userId: string };
+  /** Extract, chunk, embed and classify an uploaded knowledge base file (lib/server/knowledge.ts). */
+  "knowledge.index": { orgId: string; id: string };
+  /** The org's CRM rules for one deal event (lib/server/crm/automations.ts). */
+  "crm.automation": { orgId: string; dealId: string; event: CrmEvent };
 }
 
 export const appJobs: JobHandlers<AppJobs> = {
@@ -43,4 +49,6 @@ export const appJobs: JobHandlers<AppJobs> = {
   "collections.automation": (job) => runAutomation(job),
   "collections.git": (job) => applyGitEvents(job),
   "org.memberLeft": ({ orgId, userId }) => memberLeft(orgId, userId),
+  "knowledge.index": ({ orgId, id }) => indexDocument(orgId, id),
+  "crm.automation": (job) => runCrmAutomations(job),
 };

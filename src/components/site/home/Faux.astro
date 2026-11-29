@@ -169,13 +169,13 @@ const sideItem = "fx-nav";
       </ul>
     </section>
     <section class="fx-main fx-doc">
-      <div class="fx-bar fx-bar-t"><Globe className="size-3.5 text-[#2f9e8f]" /><span>{t("Everyone in the organization")}</span><Pin className="ml-auto size-3.5" /></div>
+      <div class="fx-bar fx-bar-t"><Globe className="size-3.5 text-[#2f9e8f]" /><span>{t("Everyone in the organization")}</span><span class="fx-here ml-auto"><Face who="anna" size={18} /><Face who="diana" size={18} /><Face who="tomasz" size={18} /></span><Pin className="size-3.5" /></div>
       <div class="fx-tools"><Undo2 className="size-3.5" /><Redo2 className="size-3.5" /><i></i><Plus className="size-3.5" /><span>{t("Text")} <ChevronDown className="inline size-3" /></span><i></i><Bold className="size-3.5" /><Italic className="size-3.5" /><Underline className="size-3.5" /><Code2 className="size-3.5" /><i></i><ListOrdered className="size-3.5" /><Link2 className="size-3.5" /><Table2 className="size-3.5" /><Image className="size-3.5" /></div>
       <div class="fx-page">
         <h3>{t("Client call: Brightloop")}</h3>
         <p>{t("Call with")} <b data-link="contacts" class="fx-ref2">Marta Kaczmarek</b> (Brightloop) {t("about the spring campaign.")}</p>
         <h4>{t("Decisions")}</h4>
-        <ul><li>{t("Kickoff on the 18th, weekly check-ins on Mondays")}</li><li>{t("Brightloop sends the brand assets by Friday")}</li></ul>
+        <ul><li>{t("Kickoff on the 18th, weekly check-ins on Mondays")}</li><li><span class="fx-sel" style="--c:#4b4b6b">{t("Brightloop sends the brand assets by Friday")}</span><i class="fx-cur" style="--c:#4b4b6b" data-name="Diana"></i></li></ul>
         <h4>{t("Links")}</h4>
         <ul>
           <li>{t("Contract:")} <u data-link="drive">{t("Signed contract.pdf")}</u></li>
@@ -184,6 +184,7 @@ const sideItem = "fx-nav";
         </ul>
         <h4>{t("To do")}</h4>
         <p class="fx-todo"><i class="is-done"><Check className="size-2.5" /></i><s>{t("Send the signed contract to finance")}</s></p>
+        <p class="fx-todo"><i></i>{t("Book the photographer")}<i class="fx-cur" style="--c:#d62828" data-name="Tomasz"></i></p>
       </div>
     </section>
   </>)}
@@ -395,6 +396,12 @@ const sideItem = "fx-nav";
   .fx-page ul { padding-left: 18px; list-style: disc; } .fx-page li { list-style: disc; margin: 2px 0; } .fx-page u { text-decoration: underline; text-underline-offset: 2px; text-decoration-color: #999; }
   .fx-ref2 { font-weight: 600; } .fx-todo { display: flex; align-items: center; gap: 7px; } .fx-todo s { color: var(--fx-mut); }
   .fx-todo i { display: grid; place-items: center; width: 13px; height: 13px; border-radius: 4px; border: 1px solid #bbb; } .fx-todo i.is-done { background: #111; border-color: #111; color: #fff; }
+  /* live cursors (notes): a caret with the person's name, their selection tinted, faces of who's in */
+  .fx-cur { position: relative; display: inline-block; width: 2px; height: 1.15em; margin: 0 1px; vertical-align: text-bottom; background: var(--c); }
+  .fx-cur::after { content: attr(data-name); position: absolute; bottom: 100%; left: 0; padding: 1px 5px; border-radius: 4px 4px 4px 0; background: var(--c); color: #fff; font: 600 9.5px/1.3 inherit; white-space: nowrap; }
+  .fx-page :is(li, p):has(> .fx-cur) { margin-top: 1.1em; } /* room for the name flag above the line */
+  .fx-sel { background: color-mix(in srgb, var(--c) 16%, transparent); border-radius: 2px; }
+  .fx-here { display: inline-flex; } .fx-here > svg + svg { margin-left: -6px; } .fx-here > svg { box-shadow: 0 0 0 2px #fff; }
   /* calendar */
   .fx-mh { display: flex; justify-content: space-between; align-items: center; padding: 2px 4px 6px; font-size: 12.5px; }
   .fx-mini { display: grid; grid-template-columns: repeat(7, 1fr); text-align: center; gap: 1px 0; font-size: 11px; } .fx-mini b { color: var(--fx-mut); font-weight: 500; padding: 2px 0; } .fx-mini span { padding: 3px 0; border-radius: 9999px; } .fx-mini .is-out { color: #aaa; } .fx-mini .is-week { background: var(--fx-surface); border-radius: 0; } .fx-mini .is-today { background: #c0121b; color: #fff; border-radius: 9999px; font-weight: 600; }

@@ -14,13 +14,12 @@ const { label, full = false } = Astro.props;
 ---
 
 <section class="relative overflow-hidden">
-  {/* Dark and blue all the way down, so text always sits on a dark ground; the last 6rem fade into the page. */}
+  {/* Sub-pages: the deep arch keeps text on a dark ground and brings the blue rim in near the bottom (CSS fallback without WebGL). */}
   <div aria-hidden="true" class="absolute inset-0" style={full ? undefined : "background: radial-gradient(ellipse 150% 100% at 65% 0%, var(--inverse) 0%, var(--inverse) 45%, oklch(30% 0.14 268) 62%, var(--primary) 82%, oklch(70% 0.12 272) 100%), radial-gradient(ellipse 90% 50% at 0% 55%, oklch(60% 0.18 268 / 0.5) 0%, transparent 70%), var(--background)"} class:list={[full && "arch-gradient"]}></div>
-  <GradientShader class="absolute inset-0 size-full" />
-  {!full && <div aria-hidden="true" class="absolute inset-0" style="background: linear-gradient(to bottom, transparent 0%, color-mix(in oklab, var(--inverse) 78%, transparent) 28%, color-mix(in oklab, var(--inverse) 78%, transparent) 78%, transparent 100%)"></div>}
+  <GradientShader deep={!full} class="absolute inset-0 size-full" />
   {!full && <div aria-hidden="true" class="absolute inset-x-0 bottom-0 h-16 bg-linear-to-b from-transparent to-background"></div>}
   <div data-nav-dark aria-hidden="true" class="absolute inset-x-0 top-0 h-120"></div>
-  <Wrapper variant="standard" class:list={["relative flex flex-col justify-center pt-32", full ? "min-h-svh pb-24" : "pb-20"]}>
+  <Wrapper variant="standard" class:list={["relative flex flex-col pt-32", full ? "min-h-svh justify-center pb-24" : "min-h-[34rem] pb-20"]}>
     <div>
       <div class="max-w-3xl">
         {label && <Text tag="p" variant="textSM" class="font-medium uppercase text-inverse-foreground/90">{label}</Text>}

@@ -243,6 +243,26 @@
   }
 }
 
+/* Number inputs without the browser's up/down arrows (collections: values, SLA hours). */
+/* Align the first row across adjacent workspace panes, including its border. */
+@utility workspace-toolbar {
+  @apply min-h-12 shrink-0 items-center px-3;
+}
+
+@utility workspace-list-gap {
+  @apply pb-2;
+}
+
+@utility no-spinner {
+  appearance: textfield;
+  -moz-appearance: textfield;
+  &::-webkit-inner-spin-button,
+  &::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+}
+
 /* The box trimmed to the capitals, so centring centres the letters (Geist Mono sets them low in its box): IDs beside icons. */
 @utility trim-caps {
   text-box: trim-both cap alphabetic;

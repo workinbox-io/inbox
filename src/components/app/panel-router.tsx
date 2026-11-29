@@ -5,11 +5,11 @@ import { AppShell, SearchButton, SidebarToggle } from "./app-shell"
 import { ThemeToggle } from "./theme-toggle"
 import { AppNotFound } from "./not-found"
 import { AppLoading } from "./app-loading"
+import { hasSkeleton, ScreenSkeleton } from "./app-skeleton"
 import { AppRail } from "@/components/workspace/app-rail"
 import { AppSearch } from "@/components/workspace/app-search"
 import { NotificationCenter } from "@/components/mailbox/notification-center"
 import { Separator } from "@/components/ui/separator"
-import { Skeleton } from "@/components/ui/skeleton"
 import { Button } from "@/components/ui/button"
 import { Toaster } from "@/components/ui/toaster"
 import { appScreenKey } from "@/lib/app-routes"
@@ -22,20 +22,36 @@ import { t } from "@/lib/i18n/panel"
 import type { AppContext, AppPage } from "@/lib/server/app-page"
 import { WorkspacesProvider } from "@/components/workspace/workspace-menu"
 
+/** The rail's apps, keyed by module id: lazy screens below, and fetched while idle so switching apps shows no skeleton. */
+const workspaceApps = {
+  mail: () => import("@/components/mailbox/mailbox-app"),
+  chat: () => import("@/components/chat/chat-app"),
+  calendar: () => import("@/components/calendar/calendar-app"),
+  notes: () => import("@/components/notes/notes-app"),
+  contacts: () => import("@/components/contacts/contacts-app"),
+  drive: () => import("@/components/drive/drive-app"),
+  collections: () => import("@/components/collections/collections-app"),
+  knowledge: () => import("@/components/knowledge/knowledge-app"),
+  crm: () => import("@/components/crm/crm-app"),
+}
+
 const screens = {
   overview: React.lazy(() => import("./overview-panel").then((m) => ({ default: m.OverviewPanel }))),
-  mail: React.lazy(() => import("@/components/mailbox/mailbox-app").then((m) => ({ default: m.MailboxApp }))),
+  mail: React.lazy(() => workspaceApps.mail().then((m) => ({ default: m.MailboxApp }))),
   externalMail: React.lazy(() => import("@/components/mailbox/external-mailbox").then((m) => ({ default: m.ExternalMailbox }))),
-  chat: React.lazy(() => import("@/components/chat/chat-app").then((m) => ({ default: m.ChatApp }))),
-  calendar: React.lazy(() => import("@/components/calendar/calendar-app").then((m) => ({ default: m.CalendarApp }))),
-  notes: React.lazy(() => import("@/components/notes/notes-app").then((m) => ({ default: m.NotesApp }))),
-  contacts: React.lazy(() => import("@/components/contacts/contacts-app").then((m) => ({ default: m.ContactsApp }))),
-  drive: React.lazy(() => import("@/components/drive/drive-app").then((m) => ({ default: m.DriveApp }))),
-  collections: React.lazy(() => import("@/components/collections/collections-app").then((m) => ({ default: m.CollectionsApp }))),
+  chat: React.lazy(() => workspaceApps.chat().then((m) => ({ default: m.ChatApp }))),
+  calendar: React.lazy(() => workspaceApps.calendar().then((m) => ({ default: m.CalendarApp }))),
+  notes: React.lazy(() => workspaceApps.notes().then((m) => ({ default: m.NotesApp }))),
+  contacts: React.lazy(() => workspaceApps.contacts().then((m) => ({ default: m.ContactsApp }))),
+  drive: React.lazy(() => workspaceApps.drive().then((m) => ({ default: m.DriveApp }))),
+  collections: React.lazy(() => workspaceApps.collections().then((m) => ({ default: m.CollectionsApp }))),
+  knowledge: React.lazy(() => workspaceApps.knowledge().then((m) => ({ default: m.KnowledgeApp }))),
+  crm: React.lazy(() => workspaceApps.crm().then((m) => ({ default: m.CrmApp }))),
   billing: React.lazy(() => import("./billing-panel").then((m) => ({ default: m.BillingPanel }))),
   adminSettings: React.lazy(() => import("@/components/settings/settings-page").then((m) => ({ default: m.SettingsPage }))),
   settings: React.lazy(() => import("@/components/settings/settings-page").then((m) => ({ default: m.SettingsScreen }))),
   staff: React.lazy(() => import("./admin-panel").then((m) => ({ default: m.AdminPanel }))),
+  staffAccounts: React.lazy(() => import("./staff-accounts").then((m) => ({ default: m.StaffAccounts }))),
   staffMail: React.lazy(() => import("@/components/admin-mail/admin-mail").then((m) => ({ default: m.AdminMail }))),
   changePassword: React.lazy(() => import("@/components/mailbox/security-settings").then((m) => ({ default: m.RequiredPasswordChange }))),
   recoveryEmail: React.lazy(() => import("@/components/mailbox/security-settings").then((m) => ({ default: m.VerifyRecoveryEmail }))),
@@ -57,15 +73,18 @@ function Screen() {
     case "contacts": screen = <screens.contacts {...page.props} />; break
     case "drive": screen = <screens.drive {...page.props} />; break
     case "collections": screen = <screens.collections key={page.props.collectionId ?? ""} {...page.props} />; break
+    case "knowledge": screen = <screens.knowledge {...page.props} />; break
+    case "crm": screen = <screens.crm {...page.props} />; break
     case "billing": screen = <screens.billing {...page.props} />; break
     case "admin-settings": screen = <screens.adminSettings key={page.props.page} {...page.props} />; break
     case "settings": screen = <screens.settings {...page.props} />; break
     case "staff": screen = <screens.staff {...page.props} />; break
+    case "staff-accounts": screen = <screens.staffAccounts {...page.props} />; break
     case "staff-mail": screen = <screens.staffMail {...page.props} />; break
     case "change-password": screen = <screens.changePassword />; break
     case "recovery-email": screen = <screens.recoveryEmail token={new URLSearchParams(location.search).get("token") ?? ""} />; break
   }
-  return <React.Suspense fallback={<AppLoading />}>{screen}</React.Suspense>
+  return <React.Suspense fallback={hasSkeleton(page.screen) ? <ScreenSkeleton screen={page.screen} /> : <AppLoading />}>{screen}</React.Suspense>
 }
 
 function PageError() {
@@ -125,6 +144,14 @@ function PanelLayout({ initial }: { initial: AppPage }) {
   }, [])
 
   React.useEffect(() => {
+    if (context.area !== "app" || (navigator as { connection?: { saveData?: boolean } }).connection?.saveData) return
+    const run = () => { for (const [id, load] of Object.entries(workspaceApps)) if (!(context.disabled as string[]).includes(id)) void load().catch(() => {}) }
+    const idle = "requestIdleCallback" in window
+    const handle = idle ? requestIdleCallback(run, { timeout: 5000 }) : window.setTimeout(run, 2000)
+    return () => idle ? cancelIdleCallback(handle) : clearTimeout(handle)
+  }, [context.area])
+
+  React.useEffect(() => {
     document.title = `${title} · ${siteConfig.name}`
     // Local state writes already updated their app; links read the new address.
     if (!firstNavigation.current && (navigationType === "POP" || !location.state?.panelLocal)) window.dispatchEvent(new Event(PANEL_NAVIGATION))
@@ -143,11 +170,11 @@ function PanelLayout({ initial }: { initial: AppPage }) {
       {(!userView || mobile) && <header className={userView ? "bg-background grid shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-2 border-b px-3 py-1" : "flex h-14 shrink-0 items-center gap-2 px-4"}>
         {userView ? <><span className="truncate text-sm font-medium">{title}</span><AppSearch disabled={context.disabled} admin={context.canManage} /><div className="flex justify-end"><NotificationCenter /></div></> : <>
           <SidebarToggle /><Separator orientation="vertical" className="mr-2 data-[orientation=vertical]:h-4" /><span className="truncate text-sm font-medium">{title}</span>
-          <div className="ml-auto flex items-center gap-2"><NotificationCenter /><SearchButton /><ThemeToggle /></div>
+          <div className="ml-auto flex shrink-0 items-center gap-2"><SearchButton /><NotificationCenter /><ThemeToggle /></div>
         </>}
       </header>}
       <main ref={mainRef} tabIndex={-1} aria-busy={navigation.state !== "idle"} data-workspace-main={userView || undefined} className={userView ? "relative flex min-h-0 flex-1 flex-col outline-none" : fullBleed ? "relative flex min-h-0 w-full flex-1 flex-col p-2 pt-0 outline-none" : "relative mx-auto flex w-full max-w-7xl flex-1 flex-col gap-4 p-4 outline-none md:p-8"}>
-        {navigation.state !== "idle" && <div role="status" className="absolute inset-x-0 top-0"><Skeleton className="h-0.5 w-full" /><span className="sr-only">{t("Loading…")}</span></div>}{content}
+        {navigation.state !== "idle" && <div role="status" className="nav-progress"><span className="sr-only">{t("Loading…")}</span></div>}{content}
       </main>
     </div>
     <Toaster />
@@ -177,6 +204,7 @@ export default function PanelRouter({ initial }: { initial: AppPage }) {
         element: <Screen />, errorElement: <PageError />,
         loader: (args) => loadPanelPage(args, initial.context),
         shouldRevalidate: ({ currentUrl, nextUrl, defaultShouldRevalidate }) => {
+          if (appScreenKey(nextUrl.pathname) === "staff-accounts" && currentUrl.search !== nextUrl.search) return true
           const same = appScreenKey(currentUrl.pathname) !== null && appScreenKey(currentUrl.pathname) === appScreenKey(nextUrl.pathname)
           return same && currentUrl.href !== nextUrl.href ? false : defaultShouldRevalidate
         },

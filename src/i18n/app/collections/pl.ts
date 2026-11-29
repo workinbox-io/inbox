@@ -493,4 +493,12 @@ export default {
   "Set up webhook": "Skonfiguruj webhook",
   "Create records from pull requests": "Twórz rekordy z pull requestów",
   "A pull request that names no record adds one (to Triage when it's on). Its description fills an empty record description.": "Pull request bez ID rekordu dodaje nowy rekord (do Triage, gdy jest włączone). Jego opis wypełnia pusty opis rekordu.",
+  "Type a choice, then Enter": "Wpisz wybór i naciśnij Enter",
+  "Type a label, then Enter": "Wpisz etykietę i naciśnij Enter",
+  "30 days ago": "30 dni temu",
+  "7 days ago": "7 dni temu",
+  "In 7 days": "Za 7 dni",
+  "In 30 days": "Za 30 dni",
+  "Pick a date…": "Wybierz datę…",
+  "Ends before it starts": "Kończy się przed początkiem",
 } satisfies Record<string, string>;

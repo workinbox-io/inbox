@@ -198,7 +198,7 @@ export function NotificationsSection() {
   return (
     <div className="grid gap-6">
       <PrefList>
-        <PrefRow icon={Bell} title={t("Browser notifications on this device")} description={t("New mail, even while the app isn't open. Your browser asks for permission the first time.")}>
+        <PrefRow icon={Bell} title={t("System notifications on this device")} description={t("Get new mail, direct messages, and chat mentions, even when Work Inbox is closed. Install Work Inbox to show its icon on supported devices.")}>
           <PushControl variant="outline" stateful />
         </PrefRow>
       </PrefList>

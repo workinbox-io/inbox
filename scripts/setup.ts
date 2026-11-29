@@ -43,7 +43,9 @@ if (createResources) {
   else console.warn("Couldn't read the D1 database id; put it in wrangler.jsonc yourself.");
   wrangler("r2", "bucket", "create", "inbox-files");
   for (const queue of ["inbox-jobs", "inbox-jobs-dlq", "inbox-mail-events", "inbox-mail-events-dlq"]) wrangler("queues", "create", queue);
-  console.log("Created D1, R2 and the queues.");
+  // The knowledge base's search index (lib/server/knowledge.ts: bge-m3 embeddings).
+  wrangler("vectorize", "create", "inbox-knowledge", "--dimensions=1024", "--metric=cosine");
+  console.log("Created D1, R2, the queues and the knowledge base index.");
 }
 
 console.log(`

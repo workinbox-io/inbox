@@ -6,7 +6,7 @@ order: 5
 updated: 2026-11-17
 ---
 
-Work Inbox to zestaw aplikacji (Poczta, Czat, Notatki, Kalendarz, Dysk, Kontakty i Kolekcje), które dzielą te same osoby,
+Work Inbox to zestaw aplikacji (Poczta, Czat, Notatki, Kalendarz, Dysk, Kontakty, CRM i Kolekcje), które dzielą te same osoby,
 logowanie, wyszukiwanie, wzmianki @ i aplikacje AI. Możesz go dopasować na trzy sposoby, od bez kodu do kodu.
 
 ## Włączanie i wyłączanie aplikacji
@@ -15,6 +15,22 @@ Właściciele i administratorzy wybierają aplikacje w **Konsola administratora 
 z paska aplikacji, paska bocznego i ⌘K, jej strony i API odpowiadają 404, jej narzędzia znikają z [serwera MCP](/pl/docs/mcp), a
 linki do niej (publiczne linki do plików i notatek, kanał kalendarza, wzmianki @) przestają działać. Jej dane zostają: włącz ją ponownie,
 a wszystko będzie na swoim miejscu. Aplikacje AI mogą zrobić to samo przez `workspace_apps_list` i `workspace_app_set`.
+
+## CRM
+
+**CRM** pilnuje osób, którymi się opiekujesz, i sprzedaży. **Klienci**: dodaj osobę (trafi też do książki adresowej),
+poproś o dokumenty z listy (pliki lądują w folderze klienta na Dysku i są odhaczane, gdy dotrą), zapisz daty na karcie
+(koniec umowy, koniec stałej stopy, urodziny) i ustal, co ile dni się odzywać. Work Inbox przypomni opiekunowi klienta,
+gdy przyjdzie pora: brak kontaktu od N dni (liczony z maili w obie strony, notatek i rozmów), zbliżająca się data,
+brakujące dokumenty. Przypomnienia przychodzą w dzwonku i na telefon, mailem, jako wiadomość od Work Inbox na czacie albo
+wpis na kanale zespołu — wybierają to właściciele i administratorzy w **Przypomnieniach**. Szanse to lejek sprzedaży zbudowany na reszcie pakietu: szanse przesuwasz między etapami na tablicy (każda kolumna
+pokazuje sumę i sumę ważoną szansą etapu), firmy znajdujemy po domenach e-maili osób, a oś czasu szansy pokazuje maile
+z jej osobami i spotkania z nimi, czytane na żywo ze skrzynek, do których masz dostęp. Dodasz szansę z panelu nadawcy
+maila, zapiszesz rozmowy i notatki, ustawisz zadania z przypomnieniami, dostaniesz powiadomienie, gdy szansa stoi lub
+klient przestaje pisać, a w **Raportach** zobaczysz lejek, prognozę, skuteczność i czas w etapach. Automatyzacje
+(szansa dodana, przeniesiona, wygrana lub przegrana → e-mail, wpis na czacie albo zadanie), publiczne formularze
+leadów na Twoją stronę, import CSV (Pipedrive, HubSpot lub arkusz) i podsumowanie szansy przez AI. Aplikacje AI
+korzystają z `crm_deals_search`, `crm_deal_get`, `crm_deal_create` i innych.
 
 ## Buduj własne listy (bez kodu)
 

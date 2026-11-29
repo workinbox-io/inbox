@@ -1,0 +1,384 @@
+---
+/**
+ * A small faux screen for one highlight of an app page (AppPage's `highlights[].visual`): one moment of the app, in
+ * Faux's `.fx` styles (font, tokens, cursors) and the demo's story (Brightloop at Acme Studio). HTML, no screenshots.
+ */
+import { ArrowRight, AtSign, Bell, Building2, CalendarDays, Check, ChevronRight, Clock, Copy, Database, Download, Eye, FileText, Folder, FolderOpen, GitMerge, GitPullRequest, Globe, Hash, Image, Inbox, KeyRound, Laptop, Link2, Lock, Mail, MessagesSquare, NotebookPen, Paperclip, Reply, Send, ShieldCheck, Smartphone, Users, Zap } from "lucide-react";
+import Face from "../home/Face.astro";
+import { siteLocale, tFor } from "@/lib/i18n/site";
+
+interface Props {
+  name: string;
+}
+const { name } = Astro.props;
+const t = tFor(siteLocale(Astro.url));
+const ic = "size-3.5 shrink-0 stroke-[1.7]";
+---
+
+<div aria-hidden="true" class="fx fx-v">
+  {name === "notes-cursors" && (
+    <div class="fx-v-card">
+      <div class="fx-bar fx-bar-t">
+        <NotebookPen className={ic} /><b>{t("Q4 planning")}</b>
+        <span class="fx-here ml-auto"><Face who="anna" size={20} /><Face who="diana" size={20} /><Face who="tomasz" size={20} /></span>
+        <span>{t("3 here")}</span>
+      </div>
+      <div class="fx-page">
+        <h4>{t("Goals")}</h4>
+        <ul>
+          <li>{t("Two new retainer clients")}</li>
+          <li><span class="fx-sel" style="--c:#4b4b6b">{t("Launch the Brightloop campaign")}</span><i class="fx-cur" style="--c:#4b4b6b" data-name="Diana"></i></li>
+          <li>{t("Hire a second desig")}<i class="fx-cur" style="--c:#d62828" data-name="Tomasz"></i></li>
+        </ul>
+        <h4>{t("Next steps")}</h4>
+        <p class="fx-todo"><i class="is-done"><Check className="size-2.5" /></i><s>{t("Agree the budget with Marek")}</s></p>
+        <p class="fx-todo"><i></i>{t("Shortlist two agencies for the video")}</p>
+        <p class="fx-todo"><i></i>{t("Book the offsite")}<i class="fx-cur" style="--c:#f97316" data-name={t("You")}></i></p>
+      </div>
+    </div>
+  )}
+
+  {name === "notes-meeting" && (
+    <div class="fx-v-pair">
+      <div class="fx-v-card fx-pad">
+        <p class="fx-v-eyebrow"><CalendarDays className={ic} />{t("Calendar")}</p>
+        <div class="fx-ev-card">
+          <b>{t("Kickoff: Brightloop spring campaign")}</b>
+          <p class="fx-mut"><Clock className="inline size-3" /> {t("Wednesday")} 18, 11:00 – 12:30</p>
+          <p class="fx-here mt-2"><Face who="anna" size={20} /><Face who="marta" size={20} /><Face who="diana" size={20} /><Face who="tomasz" size={20} /></p>
+        </div>
+        <p class="mt-3"><span class="fx-btn fx-btn-p"><NotebookPen className="size-3.5" />{t("Meeting notes")}</span></p>
+      </div>
+      <div class="fx-v-card">
+        <div class="fx-bar fx-bar-t"><Users className={ic} /><span>{t("Shared with the 4 attendees")}</span></div>
+        <div class="fx-page">
+          <h3>{t("Kickoff: Brightloop spring campaign")}</h3>
+          <p class="fx-v-link"><Link2 className="size-3" />{t("Wednesday")} 18, 11:00 · {t("Open the event")}</p>
+          <h4>{t("Decisions")}</h4>
+          <ul><li>{t("Weekly check-ins on Mondays")}</li><li>{t("Brightloop sends the brand assets by Friday")}</li></ul>
+          <h4>{t("Action items")}</h4>
+          <p class="fx-todo"><i></i>{t("Diana: three hero directions")}</p>
+          <p class="fx-todo"><i></i>{t("Tomasz: social posts for week one")}</p>
+        </div>
+      </div>
+    </div>
+  )}
+
+  {name === "mention-picker" && (
+    <div class="fx-v-stack">
+      <div class="fx-v-card fx-page">
+        <p>{t("Diana, the brief is in")} <span class="fx-mention">@{t("Spring")}</span><i class="fx-cur" style="--c:#f97316" data-name={t("You")}></i></p>
+        <div class="fx-pop">
+          <p class="fx-sec">{t("Files")}</p>
+          <p class="fx-nav is-on"><FileText className={`${ic} text-[#d63a3a]`} />{t("Spring campaign brief.pdf")}<em>{t("Drive")}</em></p>
+          <p class="fx-sec">{t("Notes")}</p>
+          <p class="fx-nav"><NotebookPen className={ic} />{t("Spring campaign: plan")}</p>
+          <p class="fx-sec">{t("Tasks")}</p>
+          <p class="fx-nav"><Database className={ic} />TAS-7 · {t("Landing page copy")}</p>
+          <p class="fx-sec">{t("Events")}</p>
+          <p class="fx-nav"><CalendarDays className={ic} />{t("Kickoff: Brightloop spring campaign")}</p>
+        </div>
+      </div>
+      <div class="fx-v-card fx-toast">
+        <Bell className={ic} /><Face who="anna" size={22} />
+        <p><b>Anna</b> {t("mentioned you in")} <b>{t("Client call: Brightloop")}</b><br /><span class="fx-mut"><AtSign className="inline size-3" /> {t("For you")} · {t("just now")}</span></p>
+      </div>
+    </div>
+  )}
+  {name === "chat-thread" && (
+    <div class="fx-v-pair">
+      <div class="fx-v-card">
+        <div class="fx-bar fx-bar-t"><Hash className={ic} /><b>brightloop</b></div>
+        <div class="fx-msgs">
+          <div class="fx-m"><Face who="diana" size={24} /><p><b>Diana</b> <i>10:02</i><br />{t("Three hero directions are up, which one goes to Marta?")}<br /><span class="fx-v-replies"><Face who="anna" size={14} /><Face who="tomasz" size={14} />{t("4 replies")}</span></p></div>
+          <div class="fx-m"><Face who="tomasz" size={24} /><p><b>Tomasz</b> <i>10:15</i><br />{t("Social posts for week one are scheduled.")}</p></div>
+        </div>
+      </div>
+      <div class="fx-v-card">
+        <div class="fx-bar fx-bar-t"><Reply className={ic} /><b>{t("Thread")}</b><span>#brightloop</span></div>
+        <div class="fx-msgs">
+          <div class="fx-m"><Face who="anna" size={22} /><p><b>Anna</b> <i>10:05</i><br />{t("The second one, it matches their brand.")}</p></div>
+          <div class="fx-m"><Face who="diana" size={22} /><p><b>Diana</b> <i>10:07</i><br />{t("Agreed, I'll polish it today.")}<br /><span class="fx-react">👍 2</span></p></div>
+        </div>
+        <p class="fx-comp">{t("Reply in thread…")}</p>
+      </div>
+    </div>
+  )}
+
+  {name === "chat-bell" && (
+    <div class="fx-v-card">
+      <div class="fx-bar fx-bar-t"><Bell className={ic} /><b>{t("Notifications")}</b><span class="fx-seg ml-auto"><i class="is-on">{t("For you")}</i><i>{t("Watching")}</i></span></div>
+      <ul class="fx-v-list">
+        <li><Face who="diana" size={24} /><p><b>Diana</b> {t("mentioned you in")} <b>#brightloop</b><br /><span class="fx-mut">{t("Can you send Marta the second direction?")}</span></p><em><MessagesSquare className="size-3" />2m</em></li>
+        <li><Face who="marta" size={24} /><p><b>Marta Kaczmarek</b><br /><span class="fx-mut">{t("Contract for the spring campaign")}</span></p><em><Mail className="size-3" />8m</em></li>
+        <li><Face who="tomasz" size={24} /><p><b>Tomasz</b> {t("sent you a message")}<br /><span class="fx-mut">{t("Lunch at 1?")}</span></p><em><MessagesSquare className="size-3" />15m</em></li>
+        <li><Face who="diana" size={24} /><p><b>Diana</b> {t("invited you to")} <b>{t("Design review")}</b><br /><span class="fx-v-rsvp"><span class="fx-btn fx-btn-p">{t("Accept")}</span><span class="fx-btn">{t("Decline")}</span></span></p><em><CalendarDays className="size-3" />1h</em></li>
+      </ul>
+    </div>
+  )}
+
+  {name === "chat-share" && (
+    <div class="fx-v-stack">
+      <div class="fx-v-card fx-msgs">
+        <div class="fx-m"><Face who="anna" size={24} /><p><b>Anna</b> <i>11:20</i><br />{t("Plan for the kickoff is here:")} <span class="fx-chip"><NotebookPen className="size-3" />{t("Spring campaign: plan")}</span> {t("and the brief:")} <span class="fx-chip"><FileText className="size-3 text-[#d63a3a]" />{t("Spring campaign brief.pdf")}</span></p></div>
+      </div>
+      <div class="fx-v-card fx-pad fx-v-dialog">
+        <p><b>{t("2 people can't open these yet")}</b></p>
+        <p class="fx-mut mt-1">{t("Tomasz and Diana aren't shared on the note. Give them access?")}</p>
+        <p class="fx-here mt-2"><Face who="tomasz" size={22} /><Face who="diana" size={22} /></p>
+        <p class="mt-3 flex gap-2"><span class="fx-btn fx-btn-p">{t("Share and send")}</span><span class="fx-btn">{t("Send anyway")}</span></p>
+      </div>
+    </div>
+  )}
+
+  {name === "cal-team" && (
+    <div class="fx-v-card">
+      <div class="fx-bar fx-bar-t"><CalendarDays className={ic} /><b>{t("Wednesday")} 18</b><span class="fx-here ml-auto"><Face who="anna" size={18} /><Face who="diana" size={18} /><Face who="tomasz" size={18} /></span></div>
+      <div class="fx-v-week">
+        {[["Anna", "anna", [[1, 1, t("Focus: landing page"), ""], [3, 1.5, t("Kickoff: Brightloop spring campaign"), ""]]], ["Diana", "diana", [[0, 2, t("Busy"), "busy"], [3, 1.5, t("Kickoff: Brightloop spring campaign"), ""]]], ["Tomasz", "tomasz", [[2, 1, t("Busy"), "busy"], [5, 1, t("Busy"), "busy"]]]].map(([n, who, evs]: any) => (
+          <div class="fx-v-day"><p class="fx-dh"><Face who={who} size={16} /> {n}</p><div class="fx-col">{evs.map(([s, l, title, k]: any) => <p class:list={["fx-ev", k === "busy" && "fx-ev-busy"]} style={`top:${s * 26 + 2}px;height:${l * 26 - 3}px`}>{title}</p>)}<p class="fx-ev fx-ev-free" style="top:132px;height:49px">{t("Free for all three")}</p></div></div>
+        ))}
+      </div>
+    </div>
+  )}
+
+  {name === "cal-invite" && (
+    <div class="fx-v-stack">
+      <div class="fx-v-card fx-pad">
+        <p class="fx-v-eyebrow"><Mail className={ic} />{t("In Marta's Gmail")}</p>
+        <p><b>{t("Invitation: Kickoff: Brightloop spring campaign")}</b></p>
+        <p class="fx-mut">{t("From")} anna@acme.example · {t("Wednesday")} 18, 11:00 – 12:30</p>
+        <p class="mt-3 flex gap-2"><span class="fx-btn fx-btn-p"><Check className="size-3.5" />{t("Yes")}</span><span class="fx-btn">{t("Maybe")}</span><span class="fx-btn">{t("No")}</span></p>
+      </div>
+      <div class="fx-v-card fx-pad">
+        <p class="fx-v-eyebrow"><CalendarDays className={ic} />{t("Back in Work Inbox")}</p>
+        <ul class="fx-v-att">
+          <li><Face who="marta" size={20} />Marta Kaczmarek<em class="is-yes"><Check className="size-3" />{t("Accepted")}</em></li>
+          <li><Face who="diana" size={20} />Diana Nowak<em class="is-yes"><Check className="size-3" />{t("Accepted")}</em></li>
+          <li><Face who="tomasz" size={20} />Tomasz Wiśniewski<em>{t("Waiting")}</em></li>
+        </ul>
+      </div>
+    </div>
+  )}
+
+  {name === "drive-explorer" && (
+    <div class="fx-v-card fx-v-row">
+      <div class="fx-v-tree">
+        <p class="fx-nav"><FolderOpen className={ic} />{t("Clients")}</p>
+        <p class="fx-nav fx-in is-on"><FolderOpen className={ic} />Brightloop</p>
+        <p class="fx-nav fx-in" style="padding-left:24px"><Folder className={ic} />{t("Brand assets")}</p>
+        <p class="fx-nav fx-in" style="padding-left:24px"><Folder className={ic} />{t("Contracts")}</p>
+        <p class="fx-nav"><Folder className={ic} />{t("Internal")}</p>
+      </div>
+      <div class="fx-v-files">
+        <p class="fx-crumb">{t("Clients")} <ChevronRight className="inline size-3.5" /> <b>Brightloop</b></p>
+        <div class="fx-v-grid">
+          {[[Image, t("Hero A.png"), "#2f9e8f", 1], [Image, t("Hero B.png"), "#2f9e8f", 1], [FileText, t("Spring campaign brief.pdf"), "#d63a3a", 0], [FileText, t("Media plan.csv"), "#1c7a6b", 0], [Folder, t("Brand assets"), "#6d6d6d", 0], [FileText, t("Signed contract.pdf"), "#d63a3a", 0]].map(([Icon, n, c, on]: any) => (
+            <p class:list={["fx-v-tile", on && "is-on"]} style={`color:${c}`}><Icon className="size-6" /><span>{n}</span></p>
+          ))}
+          <i class="fx-v-marquee"></i>
+        </div>
+        <p class="fx-v-bulk"><b>{t("2 selected")}</b><span><Download className="size-3.5" />ZIP</span><span><ArrowRight className="size-3.5" />{t("Move")}</span><span><Users className="size-3.5" />{t("Share")}</span></p>
+      </div>
+    </div>
+  )}
+
+  {name === "drive-link" && (
+    <div class="fx-v-card fx-pad fx-v-dialog">
+      <p><b>{t("Share “Spring campaign brief.pdf”")}</b></p>
+      <ul class="fx-v-att mt-3">
+        <li><Face who="anna" size={20} />Anna<em>{t("Owner")}</em></li>
+        <li><Face who="diana" size={20} />Diana Nowak<em>{t("Can edit")}</em></li>
+      </ul>
+      <p class="fx-sec" style="padding-left:0">{t("Public link")}</p>
+      <p class="fx-v-field"><Globe className={ic} />workinbox.io/s/k3Qd…<span class="fx-btn ml-auto"><Copy className="size-3" />{t("Copy")}</span></p>
+      <p class="fx-v-field"><KeyRound className={ic} />{t("Password")}<span class="ml-auto fx-mut">••••••••</span></p>
+      <p class="fx-v-field"><Clock className={ic} />{t("Expires")}<span class="ml-auto fx-mut">{t("in 7 days")}</span></p>
+      <p class="fx-v-field"><Lock className={ic} />{t("A copy as it is now")}<span class="fx-v-toggle is-on ml-auto"></span></p>
+    </div>
+  )}
+
+  {name === "drive-mail" && (
+    <div class="fx-v-pair">
+      <div class="fx-v-card fx-pad">
+        <p class="fx-v-eyebrow"><Mail className={ic} />{t("A message from Marta")}</p>
+        <p class="fx-file"><i><FileText className="size-4" /></i><span><b>{t("Signed contract.pdf")}</b><br />857 KB</span></p>
+        <p class="mt-3"><span class="fx-btn fx-btn-p"><Download className="size-3.5" />{t("Save to Drive")}</span></p>
+        <p class="fx-mut mt-2"><Check className="inline size-3" /> {t("Saved to Clients / Brightloop / Contracts")}</p>
+      </div>
+      <div class="fx-v-card fx-pad">
+        <p class="fx-v-eyebrow"><Send className={ic} />{t("New message")}</p>
+        <p class="fx-mut">{t("To")}: Marta Kaczmarek</p>
+        <p class="mt-2">{t("Hi Marta, here are the two hero directions.")}</p>
+        <p class="mt-3 flex flex-wrap gap-2"><span class="fx-chip"><Image className="size-3" />{t("Hero A.png")}</span><span class="fx-chip"><Image className="size-3" />{t("Hero B.png")}</span></p>
+        <p class="mt-3"><span class="fx-btn"><Paperclip className="size-3.5" />{t("Attach from Drive")}</span></p>
+      </div>
+    </div>
+  )}
+
+  {name === "contacts-auto" && (
+    <div class="fx-v-stack">
+      <div class="fx-v-card fx-pad">
+        <p class="fx-v-eyebrow"><Send className={ic} />{t("Sent")}</p>
+        <p><b>{t("To")}:</b> lena.weber@northwind.example</p>
+        <p class="fx-mut">{t("Re: Invoice 2026-114 has the wrong VAT number")}</p>
+      </div>
+      <p class="fx-v-arrow"><ArrowRight className="size-4" /></p>
+      <div class="fx-v-card fx-pad fx-v-row" style="align-items:center;gap:12px">
+        <Face who="lena" size={40} />
+        <p><b>Lena Weber</b><br /><span class="fx-mut">Northwind · lena.weber@northwind.example</span><br /><span class="fx-tag mt-1"><Check className="size-3" />{t("Added to Contacts")}</span></p>
+      </div>
+      <p class="fx-mut text-center" style="font-size:11px">{t("Not added: no-reply addresses and your own domain")}</p>
+    </div>
+  )}
+
+  {name === "contacts-card" && (
+    <div class="fx-v-card fx-prof">
+      <svg class="fx-banner" viewBox="0 0 400 60" preserveAspectRatio="none"><rect width="400" height="60" fill="#e3f4f1" />{Array.from({ length: 40 }, (_, i) => <rect x={i * 10} y={30 + ((i * 7) % 20)} width="10" height="40" fill={i % 3 ? "#bfe6df" : "#2f9e8f"} />)}</svg>
+      <div class="fx-pad">
+        <span class="fx-big"><Face who="marta" size={60} /></span>
+        <p class="fx-title">Marta Kaczmarek</p>
+        <p class="fx-sub">{t("Marketing lead")} · <span class="fx-tag"><Building2 className="size-3" />Brightloop</span> <span class="fx-tag">{t("Clients")}</span></p>
+        <div class="fx-box mt-3">
+          <p class="fx-box-h">{t("Latest conversations")}</p>
+          <p class="fx-conv"><span>{t("Contract for the spring campaign")}<br /><small>{t("Anna · anna@acme.example")}</small></span><small>{t("Mon")}</small></p>
+          <p class="fx-conv" style="border-left-color:#8b7ae6"><span>{t("Brand assets for the campaign")}<br /><small>{t("Diana · hello@acme.example")}</small></span><small>{t("Fri")}</small></p>
+        </div>
+      </div>
+    </div>
+  )}
+
+  {name === "contacts-group" && (
+    <div class="fx-v-card fx-pad">
+      <p class="fx-v-eyebrow"><Send className={ic} />{t("New message")}</p>
+      <p class="fx-v-field"><span class="fx-mut">{t("To")}</span><span class="fx-chip"><Users className="size-3" />{t("Clients")} · 12</span><span>bri</span><i class="fx-cur" style="--c:#f97316" data-name=""></i></p>
+      <div class="fx-pop">
+        <p class="fx-sec">{t("Groups")}</p>
+        <p class="fx-nav is-on"><Users className={ic} />{t("Brightloop team")}<em>4</em></p>
+        <p class="fx-sec">{t("Contacts")}</p>
+        <p class="fx-nav"><Face who="marta" size={18} />Marta Kaczmarek<em>brightloop.io</em></p>
+        <p class="fx-nav"><Face who="oliver" size={18} />Oliver Smith<em>brightloop.io</em></p>
+      </div>
+    </div>
+  )}
+
+  {name === "mail-shared" && (
+    <div class="fx-v-card">
+      <div class="fx-bar fx-bar-t"><Inbox className={ic} /><b>support@</b><span class="fx-here ml-auto"><Face who="anna" size={18} /><Face who="tomasz" size={18} /></span></div>
+      <div class="fx-pad">
+        <div class="fx-card">
+          <div class="fx-msg-h"><Face who="oliver" size={26} /><p><b>Oliver Smith</b><br /><span>{t("Can't log in after the password reset")}</span></p><span class="fx-msg-t">07:45 PM</span></div>
+          <p class="fx-body">{t("Hello, I reset my password this morning but the new one doesn't work.")}</p>
+        </div>
+        <div class="fx-draft fx-v-draft"><p><Eye className="inline size-3.5" /> <b>{t("Draft by Anna")}</b> · {t("saved just now")}</p><p class="mt-1">{t("Hi Oliver, sorry about that. I've sent you a new link…")}</p><p class="mt-2 flex gap-2"><span class="fx-btn">{t("Take over")}</span></p></div>
+        <p class="fx-mut mt-2" style="font-size:11px">{t("The customer sees support@, not a person's address.")}</p>
+      </div>
+    </div>
+  )}
+
+  {name === "mail-dns" && (
+    <div class="fx-v-card fx-pad">
+      <p><b>acme.example</b> <span class="fx-tag ml-1"><Check className="size-3" />{t("Ready to send and receive")}</span></p>
+      <ul class="fx-v-dns mt-3">
+        {[["MX", "acme.example", t("Receiving")], ["TXT", "acme.example", "SPF"], ["CNAME", "wi._domainkey", "DKIM"], ["TXT", "_dmarc", "DMARC"]].map(([type, host, what]) => (
+          <li><code>{type}</code><span>{host}</span><em>{what}</em><Check className="size-3.5 text-[#1c7a6b]" /></li>
+        ))}
+      </ul>
+      <p class="mt-3 flex flex-wrap gap-2"><span class="fx-btn fx-btn-p"><Zap className="size-3.5" />{t("Connect Cloudflare")}</span><span class="fx-btn">{t("Check DNS")}</span></p>
+      <p class="fx-mut mt-2" style="font-size:11px">{t("No domain yet? Start on yourname.workinbox.io.")}</p>
+    </div>
+  )}
+
+  {name === "mail-device" && (
+    <div class="fx-v-pair">
+      <div class="fx-v-card fx-pad">
+        <p><b>{t("Connect device")}</b></p>
+        <ul class="fx-v-att mt-3">
+          <li><Laptop className={ic} />{t("Anna's MacBook")}<em>Apple Mail</em></li>
+          <li><Smartphone className={ic} />{t("Anna's iPhone")}<em>{t("Profile")}</em></li>
+          <li><Laptop className={ic} />{t("Office PC")}<em>Outlook</em></li>
+        </ul>
+        <p class="mt-3"><span class="fx-btn fx-btn-p"><Download className="size-3.5" />{t("Apple profile")}</span></p>
+      </div>
+      <div class="fx-v-card fx-pad">
+        <p class="fx-v-eyebrow"><ShieldCheck className={ic} />{t("Shown once")}</p>
+        <p class="fx-v-field"><span class="fx-mut">IMAP</span><span class="ml-auto">mail.workinbox.io:993</span></p>
+        <p class="fx-v-field"><span class="fx-mut">SMTP</span><span class="ml-auto">mail.workinbox.io:465</span></p>
+        <p class="fx-v-field"><span class="fx-mut">{t("Password")}</span><span class="ml-auto"><code>a7f2.Qx9…</code></span></p>
+        <p class="fx-mut mt-2" style="font-size:11px">{t("One password per device; revoke one without touching the others.")}</p>
+      </div>
+    </div>
+  )}
+
+  {name === "col-board" && (
+    <div class="fx-v-card">
+      <div class="fx-tabs"><span class="is-on">{t("Deals")}</span><span>{t("Equipment")}</span><span>{t("Tasks")}</span><span>{t("Inventory")}</span></div>
+      <div class="fx-cols fx-v-cols">
+        {[[t("Lead"), [["Northwind", "€4,000", "anna"], ["Fabrikam", "€2,500", "tomasz"]]], [t("Proposal"), [["Brightloop", "€18,000", "anna"]]], [t("Won"), [["Contoso", "€9,500", "diana"]]]].map(([col, cards]: any) => (
+          <div class="fx-bcol"><p class="fx-bh"><b>{col}</b> <span>{cards.length}</span></p>{cards.map(([n, v, who]: any) => <div class="fx-kard"><p class="fx-kt">{n}</p><p class="fx-kf">{v}<Face who={who} size={16} /></p></div>)}</div>
+        ))}
+      </div>
+    </div>
+  )}
+
+  {name === "col-tasks" && (
+    <div class="fx-v-stack">
+      <div class="fx-v-card fx-pad">
+        <p class="fx-kid"><Database className="size-3" />TAS-7 · {t("Cycle 12")} · <span class="fx-pill-mint">{t("In review")}</span></p>
+        <p class="fx-title mt-1">{t("Landing page copy")}</p>
+        <p class="fx-sub mt-1"><Face who="anna" size={16} /> Anna · {t("Due Nov 18")} · {t("Priority: High")}</p>
+        <div class="fx-box mt-3">
+          <p class="fx-box-h">{t("Links")}</p>
+          <p><GitPullRequest className="size-3.5 text-[#8250df]" />tas-7-landing-copy <span class="fx-mut">#42</span><em class="ml-auto fx-tag"><GitMerge className="size-3" />{t("Merged")}</em></p>
+        </div>
+      </div>
+      <div class="fx-v-card fx-pad fx-mut" style="font-size:11.5px"><GitMerge className="inline size-3.5" /> {t("PR #42 merged: TAS-7 moved from In review to Done")}</div>
+    </div>
+  )}
+
+  {name === "col-rule" && (
+    <div class="fx-v-card fx-pad">
+      <p class="fx-v-eyebrow"><Zap className={ic} />{t("Automation")}</p>
+      <p class="fx-v-rule">{t("When")} <span class="fx-chip">{t("Stage")}</span> {t("changes to")} <span class="fx-chip">{t("Won")}</span>,<br />{t("post in")} <span class="fx-chip"><Hash className="size-3" />sales</span> {t("as")} <span class="fx-chip"><Face who="anna" size={14} />Anna</span></p>
+      <div class="fx-card mt-4">
+        <div class="fx-m"><Face who="anna" size={22} /><p><b>Anna</b> <i>#sales</i><br />{t("🎉 Contoso moved to Won (€9,500)")}</p></div>
+      </div>
+      <p class="fx-v-rule mt-4">{t("When")} <span class="fx-chip">{t("Quantity")}</span> {t("is below")} <span class="fx-chip">5</span>, {t("e-mail")} <span class="fx-chip"><Face who="tomasz" size={14} />Tomasz</span></p>
+    </div>
+  )}
+</div>
+
+<style is:global>
+  .fx.fx-v { display: block; height: auto; overflow: visible; background: transparent; }
+  .fx-v-card { background: #fff; border: 1px solid var(--fx-line); border-radius: 14px; box-shadow: 0 24px 60px -34px rgba(20, 25, 80, 0.35); overflow: hidden; }
+  .fx-v-pair { display: grid; gap: 14px; align-items: start; } @container (min-width: 560px) { .fx-v-pair { grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr); } }
+  .fx-v-stack { display: grid; gap: 12px; }
+  .fx-v-eyebrow { display: flex; align-items: center; gap: 6px; color: var(--fx-mut); font-size: 11px; margin-bottom: 8px; }
+  .fx-ev-card { padding: 8px 10px; border-radius: 8px; background: #dce8fb; color: #1f3d78; line-height: 1.35; } .fx-ev-card .fx-mut { color: #5a6f9c; font-size: 11px; margin-top: 2px; }
+  .fx-v-link { display: flex; align-items: center; gap: 4px; color: #2f5bff; font-size: 11px; }
+  .fx-pop { margin-top: 8px; max-width: 19rem; padding: 4px; border: 1px solid var(--fx-line); border-radius: 10px; box-shadow: 0 12px 30px -12px rgb(0 0 0 / 0.2); background: #fff; }
+  .fx-pop .fx-sec { padding: 6px 8px 2px; } .fx-pop .fx-nav em { margin-left: auto; color: var(--fx-mut); font-size: 10.5px; } .fx-pop .fx-nav { overflow: hidden; text-overflow: ellipsis; }
+  .fx-v-row { display: flex; } .fx-v-tree { display: none; width: 10rem; flex-shrink: 0; padding: 10px 6px; border-right: 1px solid var(--fx-line); } @container (min-width: 520px) { .fx-v-tree { display: block; } }
+  .fx-v-files { flex: 1; min-width: 0; padding-bottom: 10px; }
+  .fx-v-grid { position: relative; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding: 0 12px; }
+  .fx-v-tile { display: grid; justify-items: center; gap: 6px; padding: 12px 6px 8px; border-radius: 10px; border: 1px solid var(--fx-line); text-align: center; font-size: 11px; } .fx-v-tile span { color: var(--fx-ink); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .fx-v-tile.is-on { background: #e8eeff; border-color: #2f5bff; }
+  .fx-v-marquee { position: absolute; left: 4px; top: -6px; width: 68%; height: 82px; border: 1px solid #2f5bff; background: rgb(47 91 255 / 0.06); pointer-events: none; }
+  .fx-v-bulk { display: flex; gap: 12px; align-items: center; margin: 10px 12px 0; padding: 6px 10px; border-radius: 9px; background: #111; color: #fff; font-size: 11px; } .fx-v-bulk span { display: inline-flex; gap: 4px; align-items: center; }
+  .fx-v-replies { display: inline-flex; align-items: center; gap: 3px; margin-top: 3px; color: #2f5bff; font-size: 11px; font-weight: 500; }
+  .fx-v-list { padding: 4px 6px 8px; } .fx-v-list li { display: flex; gap: 10px; align-items: flex-start; padding: 8px; border-radius: 8px; } .fx-v-list li:first-child { background: var(--fx-sel); } .fx-v-list p { min-width: 0; flex: 1; line-height: 1.4; } .fx-v-list em { display: inline-flex; align-items: center; gap: 3px; color: var(--fx-mut); font-size: 11px; }
+  .fx-v-rsvp { display: flex; gap: 6px; margin-top: 4px; } .fx-v-rsvp .fx-btn { padding: 2px 9px; font-size: 11px; }
+  .fx-chip { display: inline-flex; align-items: center; gap: 4px; padding: 0 7px; border-radius: 6px; background: var(--fx-surface); border: 1px solid var(--fx-line); font-weight: 500; white-space: nowrap; vertical-align: baseline; }
+  .fx-v-dialog { max-width: 26rem; margin-inline: auto; box-shadow: 0 30px 60px -30px rgba(20, 25, 80, 0.45); }
+  .fx-v-week { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); } .fx-v-day .fx-col { height: 190px; background: repeating-linear-gradient(to bottom, transparent 0 25px, var(--fx-line) 25px 26px); } .fx-v-day .fx-dh { display: flex; align-items: center; justify-content: center; gap: 5px; text-transform: none; }
+  .fx-ev-busy { background: repeating-linear-gradient(135deg, #eee 0 6px, #f6f6f6 6px 12px) !important; color: var(--fx-mut) !important; }
+  .fx-ev-free { background: #e3f4f1 !important; color: #1c5f55 !important; border: 1px dashed #2f9e8f; font-weight: 500; }
+  .fx-v-att li { display: flex; align-items: center; gap: 8px; padding: 5px 0; } .fx-v-att em { margin-left: auto; color: var(--fx-mut); font-size: 11px; display: inline-flex; gap: 3px; align-items: center; } .fx-v-att em.is-yes { color: #1c7a6b; }
+  .fx-v-field { display: flex; align-items: center; gap: 8px; padding: 7px 0; border-bottom: 1px solid var(--fx-line); } .fx-v-field:last-child { border-bottom: 0; } .fx-v-field .fx-btn { padding: 2px 8px; font-size: 11px; }
+  .fx-v-toggle { width: 26px; height: 15px; border-radius: 9999px; background: #ccc; position: relative; } .fx-v-toggle::after { content: ""; position: absolute; top: 2px; left: 2px; width: 11px; height: 11px; border-radius: 9999px; background: #fff; } .fx-v-toggle.is-on { background: #2f5bff; } .fx-v-toggle.is-on::after { left: 13px; }
+  .fx-v-arrow { display: grid; place-items: center; color: var(--fx-mut); transform: rotate(90deg); }
+  .fx-v-dns li { display: grid; grid-template-columns: 3.2rem 1fr auto auto; gap: 8px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--fx-line); } .fx-v-dns code, .fx-v-field code { font: 500 10.5px ui-monospace, monospace; padding: 1px 5px; border-radius: 4px; background: var(--fx-surface); } .fx-v-dns em { color: var(--fx-mut); font-size: 11px; }
+  .fx-v-draft { background: #fffaf0; border-color: #f2dfb6; color: var(--fx-ink); }
+  .fx-v-cols { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; padding-bottom: 10px; }
+  .fx-v-rule { line-height: 2; }
+  .fx-toast { display: flex; align-items: center; gap: 10px; padding: 10px 12px; max-width: 24rem; margin-left: auto; line-height: 1.4; }
+</style>
