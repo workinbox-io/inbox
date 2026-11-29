@@ -1,0 +1,35 @@
+{
+  "routes": [
+    {
+      "pattern": "workinbox.io",
+      "custom_domain": true
+    },
+    {
+      "pattern": "*/mail/config-v1.1.xml*",
+      "zone_name": "workinbox.io"
+    },
+    {
+      "pattern": "*/.well-known/autoconfig/*",
+      "zone_name": "workinbox.io"
+    },
+    {
+      "pattern": "*/autodiscover/*",
+      "zone_name": "workinbox.io"
+    },
+    {
+      "pattern": "*/Autodiscover/*",
+      "zone_name": "workinbox.io"
+    }
+  ],
+  "vars": {
+    "PUBLIC_APP_URL": "https://workinbox.io",
+    "EMAIL_FROM_ADDRESS": "noreply@workinbox.io",
+    "PADDLE_ENV": "production",
+    "DEPLOY_MODE": "cloud",
+    "AI_GATEWAY_ID": "work-inbox",
+    "MAIL_BASE_DOMAIN": "workinbox.io",
+    "MAIL_CLIENT_HOST": "mail.workinbox.io",
+    "MAIL_SETUP_ORIGIN": "setup.workinbox.io"
+  },
+  "d1_database_id": "e997abaa-8673-49c2-a779-61d89b6e9366"
+}

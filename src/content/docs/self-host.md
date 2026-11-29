@@ -31,6 +31,22 @@ you want it running without looking after servers or updates. Moving between the
 - Your mail domain on Cloudflare, or the ability to set its MX and TXT records.
 - Node 22.18 or newer and pnpm.
 
+## Deploy with Cloudflare Workers Builds
+
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/workinbox-io/inbox)
+
+The wizard creates a repository and provisions resources for your Worker. Set the deploy command to
+`pnpm run deploy`, which builds Work Inbox and applies the D1 migrations. You can leave the separate build command empty.
+If the wizard asks for `BETTER_AUTH_SECRET`, generate a value with `openssl rand -hex 32`.
+
+Before creating the first account:
+
+1. In the generated repository, set `PUBLIC_APP_URL` in `wrangler.jsonc` to the exact HTTPS address of your Worker
+   (its `workers.dev` address or a custom domain).
+2. Set `EMAIL_FROM_ADDRESS` to a sender on a domain you onboarded in Cloudflare Email Service.
+3. If you skipped `BETTER_AUTH_SECRET` in the wizard, set it as a **secret** in the Worker's settings.
+4. Push the configuration changes to the repository created by the wizard. For inbound mail, follow [Receiving mail](#6-receiving-mail).
+
 ## 1. Get the code
 
 ```sh
@@ -48,7 +64,7 @@ pnpm run setup
 (`pnpm run setup`, not `pnpm setup`, which is pnpm's own command.) It asks for your Work Inbox address, the sender
 address and your e-mail, and writes them to `wrangler.jsonc`. It also sets `DEPLOY_MODE` to `"self"`, which turns
 billing off and every feature on, and removes workinbox.io's own route and settings. Answer "y" to "create resources"
-and it creates the D1 database, the R2 bucket and the four queues and writes the database id to `wrangler.jsonc`.
+and it creates the D1 database, R2 bucket, queues, and Vectorize index. It writes the database ID to `wrangler.jsonc`.
 
 ## 3. Secrets and settings
 

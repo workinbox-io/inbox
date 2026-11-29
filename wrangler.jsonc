@@ -9,20 +9,12 @@
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
   "observability": { "enabled": true },
   "upload_source_maps": true,
-  // The app and the website live on workinbox.io (Cloudflare creates the DNS record and certificate).
-  "routes": [
-    { "pattern": "workinbox.io", "custom_domain": true },
-    // Mail apps' autodiscovery on every host of the zone: custom hostnames (autoconfig.<org domain>) and <org>.workinbox.io.
-    { "pattern": "*/mail/config-v1.1.xml*", "zone_name": "workinbox.io" },
-    { "pattern": "*/.well-known/autoconfig/*", "zone_name": "workinbox.io" },
-    { "pattern": "*/autodiscover/*", "zone_name": "workinbox.io" },
-    { "pattern": "*/Autodiscover/*", "zone_name": "workinbox.io" }
-  ],
+  "workers_dev": true,
 
   "vars": {
-    "PUBLIC_APP_URL": "https://workinbox.io",
-    "EMAIL_FROM_ADDRESS": "noreply@workinbox.io",
-    "PADDLE_ENV": "production",
+    "PUBLIC_APP_URL": "https://example.com",
+    "EMAIL_FROM_ADDRESS": "noreply@example.com",
+    "PADDLE_ENV": "",
     "ADMIN_EMAILS": "",
     // Staff mailboxes on your domain, read and answered at /app/admin-mail (lib/server/admin-mail.ts),
     // comma-separated, e.g. "support@example.com,legal@example.com". Each needs an Email Routing rule
@@ -31,22 +23,22 @@
     "ADMIN_MAIL_FORWARD": "",
     // "self": one company on its own Cloudflare account, billing off (self-hosters set this). "cloud": workinbox.io,
     // hosted, per-person plans on (lib/server/seats.ts).
-    "DEPLOY_MODE": "cloud",
+    "DEPLOY_MODE": "self",
     // Contacts' pixel banners: Jev (Workers AI) picks a theme and colour per e-mail domain (lib/server/contacts-banner.ts).
     // Optional AI Gateway id to route those calls through (logs, caching, rate limits); empty calls Workers AI directly.
-    "AI_GATEWAY_ID": "work-inbox",
+    "AI_GATEWAY_ID": "",
     // cloud: orgs can claim <name>.<MAIL_BASE_DOMAIN> at once, on SES, with the MAIL_ZONE_TOKEN secret (DNS edit on
     // this zone). Without SES or the token: custom domains only.
-    "MAIL_BASE_DOMAIN": "workinbox.io",
+    "MAIL_BASE_DOMAIN": "",
     // cloud: the orgs' own domains receive and send through Amazon SES in this region (lib/server/ses.ts, docs/ses.md);
     // off until the AWS secrets are set. Self-hosted ignores it.
     "AWS_SES_REGION": "eu-west-1",
     // Mail apps: the IMAP/SMTP host (mail bridge, infra/mail) that autoconfig/autodiscover and profiles point to.
     // Empty: those answers are off (self-hosted without the bridge).
-    "MAIL_CLIENT_HOST": "mail.workinbox.io",
+    "MAIL_CLIENT_HOST": "",
     // cloud: Cloudflare for SaaS fallback origin on MAIL_BASE_DOMAIN's zone. Orgs' domains CNAME autoconfig.<domain> to
     // it and get a custom hostname (lib/server/mail/custom-hostnames.ts, docs/ses.md). Empty: no client records.
-    "MAIL_SETUP_ORIGIN": "setup.workinbox.io"
+    "MAIL_SETUP_ORIGIN": ""
   },
   // Secrets (wrangler secret put …, locally in .dev.vars): every one is listed in .dev.vars.example and src/env.d.ts.
 
@@ -54,7 +46,7 @@
     {
       "binding": "DB",
       "database_name": "inbox",
-      "database_id": "e997abaa-8673-49c2-a779-61d89b6e9366",
+      "database_id": "00000000-0000-0000-0000-000000000000",
       "migrations_dir": "migrations"
     }
   ],

@@ -35,7 +35,7 @@ const SUFFIX = LANG === "pl" ? "-pl" : "";
 const BASE = process.env.SHOTS_URL ?? "http://localhost:4321";
 const DOMAIN = process.env.SHOTS_DOMAIN ?? "acme.example";
 let ORG_ID = "";
-const OUT = "public/marketing";
+const OUT = process.env.SHOTS_OUT ?? "public/marketing";
 
 type Shot = {
   file: string;
@@ -94,6 +94,8 @@ const SHOTS: Shot[] = [
     prepare: (page) => page.waitForTimeout(2000),
   },
   { file: "calendar.webp", path: "/app/calendar", view: "user", prepare: (page) => page.waitForTimeout(2000) },
+  { file: "crm.webp", path: "/app/crm", prepare: (page) => page.waitForTimeout(2000) },
+  { file: "knowledge.webp", path: "/app/knowledge", prepare: (page) => page.waitForTimeout(2000) },
   {
     file: "collections.webp",
     path: (db) => `/app/collections/${(db.prepare("select id from collections where org_id = ? and name = ?").get(ORG_ID, TASKS) as { id: string }).id}?view=board`,

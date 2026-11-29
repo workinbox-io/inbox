@@ -46,18 +46,25 @@ optional mail bridge in `infra/mail`). Not yet: CalDAV, voice and video calls, a
 
 | | |
 |---|---|
-| <img alt="Mail" src="public/marketing/mail-thread.webp" /> | <img alt="Chat" src="public/marketing/chat.webp" /> |
+| <img alt="Mail" src="docs/screenshots/mail-thread.webp" /> | <img alt="Chat" src="docs/screenshots/chat.webp" /> |
 | **Mail**: threads, the sender's card, every mailbox in one list | **Chat**: channels, threads and reactions |
-| <img alt="Notes" src="public/marketing/notes.webp" /> | <img alt="Calendar" src="public/marketing/calendar.webp" /> |
+| <img alt="Notes" src="docs/screenshots/notes.webp" /> | <img alt="Calendar" src="docs/screenshots/calendar.webp" /> |
 | **Notes**: live co-editing | **Calendar**: the team's week |
-| <img alt="Drive" src="public/marketing/drive.webp" /> | <img alt="Contacts" src="public/marketing/contacts.webp" /> |
+| <img alt="Drive" src="docs/screenshots/drive.webp" /> | <img alt="Contacts" src="docs/screenshots/contacts.webp" /> |
 | **Drive**: files, sharing, public links | **Contacts**: the team's address book |
-| <img alt="Shared mailbox" src="public/marketing/shared-mailbox.webp" /> | <img alt="Domains" src="public/marketing/mail-settings.webp" /> |
+| <img alt="Shared mailbox" src="docs/screenshots/shared-mailbox.webp" /> | <img alt="Domains" src="docs/screenshots/mail-settings.webp" /> |
 | **Shared mailboxes**: support@ answered by the team | **Domains**: DNS records and checks, mailboxes, aliases |
-| <img alt="Collections" src="public/marketing/collections.webp" /> | |
+| <img alt="CRM deal pipeline" src="docs/screenshots/crm.webp" /> | <img alt="Knowledge base documents" src="docs/screenshots/knowledge.webp" /> |
+| **CRM**: deals, clients, and tasks | **Knowledge base**: shared documents and search |
+| <img alt="Collections" src="docs/screenshots/collections.webp" /> | |
 | **Collections**: your own lists as a board | |
 
 ## Self-hosting
+
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/workinbox-io/inbox)
+
+In Workers Builds, use `pnpm run deploy` as the deploy command so it applies the D1 migrations. Before signing up,
+set your Worker URL, auth secret, and sender address as described in the [self-hosting guide](src/content/docs/self-host.md).
 
 Runs for one company on its own Cloudflare account (Workers, D1, R2, Queues, Durable Objects, Email Routing and Email
 Service), every feature on, no billing. Step by step: [workinbox.io/docs/self-host](https://workinbox.io/docs/self-host)
@@ -153,7 +160,7 @@ Follow the [self-hosting guide](https://workinbox.io/docs/self-host) (`src/conte
    **Workers Paid** plan.
 2. **E-mail**: onboard the domain in Cloudflare Email Service and add an Email Routing rule "Send to Worker".
 3. **Secrets**: `wrangler secret put BETTER_AUTH_SECRET`; the optional ones are listed in `.dev.vars.example`.
-4. `pnpm run deploy` (applies the D1 migrations, deploys, then pings IndexNow with the sitemap's URLs).
+4. `pnpm run deploy` (applies the D1 migrations and deploys).
 5. **Mail apps** (optional): IMAP/SMTP through the mail bridge in `infra/mail`, then `MAIL_CLIENT_HOST`,
    `MAIL_BRIDGE_URL` and `MAIL_BRIDGE_TOKEN` (docs: `src/content/docs/mail-clients.md`).
 

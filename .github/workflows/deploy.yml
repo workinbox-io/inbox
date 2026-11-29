@@ -17,9 +17,8 @@ concurrency:
 
 jobs:
   deploy:
-    # The template repo has no Cloudflare secrets; apps copied from it deploy. workinbox.io deploys from the private
-    # repo (workinbox-io/inbox-dev); the public one only gets release commits.
-    if: github.repository != 'jakub-kalamarz/saas-template' && github.repository != 'workinbox-io/inbox'
+    # Self-hosted copies deploy through Workers Builds or Wrangler.
+    if: github.repository == 'workinbox-io/inbox-dev'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     environment: production
@@ -34,6 +33,8 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - name: Configure workinbox.io
+        run: node scripts/configure-hosted.ts
       - run: echo "BETTER_AUTH_SECRET=ci-dummy-secret" > .dev.vars
       # The dummy .dev.vars only exists for types and the build; production secrets live in the Worker.
       - run: pnpm build

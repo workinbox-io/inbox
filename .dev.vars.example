@@ -1,7 +1,8 @@
 # Local secrets for `astro dev` / `wrangler dev`. Copy to .dev.vars (git-ignored).
 # In production: wrangler secret put <NAME>. Only BETTER_AUTH_SECRET is required; empty ones turn their feature off.
 # Every secret the app reads is declared in src/env.d.ts.
-BETTER_AUTH_SECRET=change-me-to-32-random-characters-or-more
+# Generate with: openssl rand -hex 32
+BETTER_AUTH_SECRET=
 
 # Sign in with Google
 GOOGLE_CLIENT_ID=

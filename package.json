@@ -14,7 +14,7 @@
     "dev": "astro dev",
     "build": "astro build",
     "preview": "astro build && wrangler dev",
-    "deploy": "astro build && wrangler d1 migrations apply DB --remote && wrangler deploy && node scripts/indexnow.ts",
+    "deploy": "astro build && wrangler d1 migrations apply DB --remote && wrangler deploy",
     "typecheck": "wrangler types --strict-vars=false && astro sync && tsc --noEmit",
     "test": "vitest run",
     "cf-types": "wrangler types --strict-vars=false",
